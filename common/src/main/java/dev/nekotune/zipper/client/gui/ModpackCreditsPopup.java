@@ -65,7 +65,7 @@ public class ModpackCreditsPopup extends AbstractPopupScreen<Screen> {
         this.addRenderableWidget(scrollContainer);
 
         // Populate packs list
-        for (final Pack pack : packs) {
+        for (final Pack pack : this.packs.reversed()) {
             final PackWidget<Pack> widget = new PackWidget<>(this.minecraft, 0, 0,
                     scrollContainer.getWidth() - 4, pack);
             scrollContainer.addChild(widget, widget.getNarration(),
