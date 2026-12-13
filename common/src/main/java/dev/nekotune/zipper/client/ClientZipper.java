@@ -51,10 +51,10 @@ public class ClientZipper {
         DownloadManager.onDownloadsFinished.connect(() -> {
             final Minecraft mc = Minecraft.getInstance();
             mc.execute(() -> {
-                Zipper.enableDownloadedOptionals(mc.getResourcePackRepository(), PackType.CLIENT_RESOURCES);
+                Zipper.enableOptionals(mc.getResourcePackRepository(), PackType.CLIENT_RESOURCES);
                 final IntegratedServer server = mc.getSingleplayerServer();
                 if (server != null) {
-                    Zipper.enableDownloadedOptionals(server.getPackRepository(), PackType.SERVER_DATA);
+                    Zipper.enableOptionals(server.getPackRepository(), PackType.SERVER_DATA);
                 }
             });
         });
@@ -67,13 +67,20 @@ public class ClientZipper {
     public static void clientLoaded() {
         Zipper.LOG.debug("[Client] clientLoaded called");
 
+        final Minecraft mc = Minecraft.getInstance();
+        Zipper.assignOverrides(mc.getResourcePackRepository(), PackType.CLIENT_RESOURCES);
+        final IntegratedServer server = mc.getSingleplayerServer();
+        if (server != null) {
+            Zipper.assignOverrides(server.getPackRepository(), PackType.SERVER_DATA);
+        }
+
         // Thread safety for race condition between event connection and switch case
         final var canRun = new AtomicBoolean(true);
         final Runnable showFinishedScreen = () -> {
             if (canRun.getAcquire()) {
                 setScreenAtomic(ClientZipper::downloadFinishedScreen);
                 if (!Config.INSTANCE.promptEnabled) {
-                    Minecraft.getInstance().reloadResourcePacks();
+                    mc.reloadResourcePacks();
                 }
             }
             canRun.setRelease(false);
@@ -89,14 +96,13 @@ public class ClientZipper {
             // show the dependency download progress overlay.
             case NOT_STARTED:
             case STARTED: {
-                final Minecraft mc = Minecraft.getInstance();
                 mc.setOverlay(new DownloadWaitOverlay(mc, false));
                 break;
             }
             // If the download thread was interrupted,
             // show the internal error screen.
             case INTERRUPTED: {
-                setScreenAtomic(mc -> {
+                setScreenAtomic($ -> {
                     final Screen lastScreen = mc.screen;
                     return new DownloadErrorScreen(DownloadResult.EXCEPTION, List.of("InterruptedException"),
                             button -> setScreenAtomic(() -> lastScreen));

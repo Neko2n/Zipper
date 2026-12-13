@@ -25,6 +25,7 @@ import dev.nekotune.zipper.server.ServerZipper;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.server.packs.repository.PackSource;
 
 public final class Zipper {
 
@@ -122,13 +123,41 @@ public final class Zipper {
     }
 
     /**
-     * Utility method to automatically enable downloaded dependency packs marked as
-     * OPTIONAL_ENABLED
+     * Utility method to automatically assign overrides to built-in packs.
      * 
-     * @param repo The pack repository to enable the packs within
+     * @param repo The pack repository to set up
      * @param type The type of packs in the repository
      */
-    public static void enableDownloadedOptionals(final PackRepository repo, final PackType type) {
+    public static void assignOverrides(final PackRepository repo, final PackType type) {
+        final Set<String> gameResourceIds = Set.of(Zipper.GAME_RESOURCES);
+        for (final Pack pack : repo.getAvailablePacks()) {
+            if (pack instanceof ZipperPack
+                    || gameResourceIds.contains(pack.getId()))
+                continue;
+            final PackSource source = pack.getPackSource();
+            if (source != PackSource.BUILT_IN
+                    && source != PackSource.FEATURE)
+                continue;
+            final PackMode defaultMode;
+            if (pack.isRequired()) {
+                defaultMode = PackMode.OPTIONAL_ENABLED;
+                Config.INSTANCE.orderedPackIDs.add(pack.getId());
+            } else {
+                defaultMode = PackMode.OPTIONAL_DISABLED;
+            }
+            Config.INSTANCE.packOverrides.computeIfAbsent(pack.getId(), $ -> defaultMode);
+        }
+        Config.INSTANCE.save();
+    }
+
+    /**
+     * Utility method to automatically enable zipper packs marked as
+     * OPTIONAL_ENABLED.
+     * 
+     * @param repo The pack repository to set up
+     * @param type The type of packs in the repository
+     */
+    public static void enableOptionals(final PackRepository repo, final PackType type) {
         repo.reload();
         final List<ZipperPackInfo> optionalEnabled = DownloadManager.getDownloaded().stream()
                 .filter(dependency -> dependency.mode() == PackMode.OPTIONAL_ENABLED

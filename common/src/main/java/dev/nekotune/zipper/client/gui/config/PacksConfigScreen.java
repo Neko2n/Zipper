@@ -13,7 +13,6 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
@@ -119,19 +118,10 @@ public class PacksConfigScreen extends AbstractConfigScreen<AbstractConfigScreen
         };
         this.reloadVanillaPacks();
 
-        // Store built-in / feature packs
-        final Set<String> gameResourceIds = Set.of(Zipper.GAME_RESOURCES);
+        // Store pack overrides
         for (final Pack pack : this.packRepository.getAvailablePacks()) {
-            if (pack instanceof ZipperPack
-                    || gameResourceIds.contains(pack.getId()))
-                continue;
-            final PackSource source = pack.getPackSource();
-            if (source != PackSource.BUILT_IN
-                    && source != PackSource.FEATURE)
-                continue;
-            final PackMode mode = Config.INSTANCE.packOverrides
-                    .getOrDefault(pack.getId(), PackMode.OPTIONAL_DISABLED);
-            if (pack.location().knownPackInfo().isPresent())
+            final PackMode mode = Config.INSTANCE.packOverrides.get(pack.getId());
+            if (mode != null)
                 this.packOverrides.put(pack, mode);
         }
 

@@ -33,7 +33,7 @@ public class ServerZipper {
             Zipper.LOG.debug("[ServerZipper] onDownloadFinished called");
             running.ifPresent((final MinecraftServer server) -> {
                 final PackRepository repo = server.getPackRepository();
-                Zipper.enableDownloadedOptionals(repo, PackType.SERVER_DATA);
+                Zipper.enableOptionals(repo, PackType.SERVER_DATA);
                 server.reloadResources(repo.getSelectedIds());
             });
         });
@@ -48,6 +48,8 @@ public class ServerZipper {
         Zipper.LOG.debug("[ServerZipper] serverLoaded called");
         running = Optional.of(server);
 
+        Zipper.assignOverrides(server.getPackRepository(), PackType.SERVER_DATA);
+
         // Configure enabled server data packs
         final PackRepository repo = server.getPackRepository();
         final Path flagFile = server.getServerDirectory().resolve(
@@ -56,7 +58,7 @@ public class ServerZipper {
 
             // If the flag file exists, optionals have already been enabled by default;
             // Only enable newly downloaded optionals, if there are any.
-            Zipper.enableDownloadedOptionals(repo, PackType.SERVER_DATA);
+            Zipper.enableOptionals(repo, PackType.SERVER_DATA);
         } else {
 
             // If the flag file does not exist yet, write it, and enable all

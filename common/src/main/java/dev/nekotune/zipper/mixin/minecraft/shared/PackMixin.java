@@ -20,19 +20,21 @@ public class PackMixin {
 
     @Inject(method = "isRequired", at = @At("RETURN"), cancellable = true)
     private void zipper$isRequired(final CallbackInfoReturnable<Boolean> cir) {
-        if (cir.getReturnValue())
-            return;
-        final String id = ((Pack) (Object) this).getId();
-        if (Config.INSTANCE.packOverrides.containsKey(id)) {
-            final PackMode overrideMode = Config.INSTANCE.packOverrides.get(id);
-            if (overrideMode == PackMode.FORCED) {
-                cir.setReturnValue(true);
-                return;
-            }
-        }
+        final Pack pack = (Pack) (Object) this;
+        final String id = pack.getId();
+
         if (Config.INSTANCE.condenseGameResources && Set.of(Zipper.GAME_RESOURCES).contains(id)) {
             cir.setReturnValue(true);
             return;
+        }
+        
+        final PackMode overrideMode = Config.INSTANCE.packOverrides.get(id);
+        if (overrideMode == null)
+            return;
+        if (overrideMode == PackMode.FORCED) {
+            cir.setReturnValue(true);
+        } else if (!pack.isFixedPosition()) {
+            cir.setReturnValue(false);
         }
     }
 }
