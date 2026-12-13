@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.repository.Pack;
 
 /**
- * An ordered list of FORCED packs which are making up the modpack's resources.
+ * An ordered list of INTEGRATED packs which are making up the modpack's resources.
  * 
  * @see PackEntryMixin
  */

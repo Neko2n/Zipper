@@ -97,7 +97,7 @@ public abstract class PackEntryMixin extends ObjectSelectionList.Entry<PackEntry
             }
         };
         final List<Pack> dependencies = Config.INSTANCE.dependencies.stream()
-                .filter(info -> info.mode() == PackMode.FORCED
+                .filter(info -> info.mode() == PackMode.INTEGRATED
                         && info.type() == packType)
                 .map(mapToPack)
                 .toList();

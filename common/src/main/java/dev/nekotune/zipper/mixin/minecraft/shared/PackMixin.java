@@ -31,7 +31,7 @@ public class PackMixin {
         final PackMode overrideMode = Config.INSTANCE.packOverrides.get(id);
         if (overrideMode == null)
             return;
-        if (overrideMode == PackMode.FORCED) {
+        if (overrideMode == PackMode.INTEGRATED) {
             cir.setReturnValue(true);
         } else if (!pack.isFixedPosition()) {
             cir.setReturnValue(false);
