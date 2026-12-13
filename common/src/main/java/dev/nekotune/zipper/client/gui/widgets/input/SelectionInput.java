@@ -36,7 +36,7 @@ public class SelectionInput<T extends Enum<T>> extends Button {
     public void assignTooltip(final T value, final Tooltip tooltip) {
         tooltips.put(value, tooltip);
         autoTooltips = true;
-        if (value == this.getValue()) {
+        if (value.equals(this.getValue())) {
             this.setTooltip(tooltip);
         }
     }

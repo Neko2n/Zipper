@@ -1,4 +1,4 @@
-package dev.nekotune.zipper.client.gui.config.dependencies;
+package dev.nekotune.zipper.client.gui.config;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -11,12 +11,12 @@ import java.util.function.Consumer;
 
 import dev.nekotune.zipper.Resources;
 import dev.nekotune.zipper.client.gui.AbstractPopupScreen;
-import dev.nekotune.zipper.client.gui.config.AbstractConfigScreen;
 import dev.nekotune.zipper.client.gui.widgets.container.DropdownContainer;
 import dev.nekotune.zipper.client.gui.widgets.container.SettingsList;
 import dev.nekotune.zipper.client.gui.widgets.input.SelectionInput;
-import dev.nekotune.zipper.definition.DependencyInfo;
-import dev.nekotune.zipper.definition.DependencyPack;
+import dev.nekotune.zipper.definition.ZipperPackInfo;
+import dev.nekotune.zipper.definition.PackMode;
+import dev.nekotune.zipper.definition.ZipperPack;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -34,21 +34,21 @@ import net.minecraft.network.chat.MutableComponent;
 /**
  * Pop-up screen to edit a dependency.
  */
-public class DependencyEditScreen extends AbstractConfigScreen<DependenciesScreen> {
+public class ZipperPackEditor extends AbstractConfigScreen<PacksConfigScreen> {
 
-    protected static final String KEY = DependenciesScreen.KEY + ".edit";
+    protected static final String KEY = PacksConfigScreen.KEY + ".edit";
     private static final Component TITLE = Component.translatableWithFallback(KEY + ".title", "Edit Dependency")
             .withStyle(ChatFormatting.BOLD);
     private static final int BG_COLOR = 0xBB000000;
 
-    private final DependencyEditScreen.OnApply onApply;
-    private DependencyPack editing;
+    private final ZipperPackEditor.OnApply onApply;
+    private ZipperPack editing;
     private final Component subtitle;
     private final Set<String> takenFileNames;
     private SettingsWidgets settingsWidgets;
 
-    protected DependencyEditScreen(final DependenciesScreen below,
-            final DependencyPack dependency, final OnApply onApply,
+    protected ZipperPackEditor(final PacksConfigScreen below,
+            final ZipperPack dependency, final OnApply onApply,
             final Set<String> takenFileNames) {
         super(TITLE, below);
         this.takenFileNames = takenFileNames;
@@ -96,16 +96,16 @@ public class DependencyEditScreen extends AbstractConfigScreen<DependenciesScree
             fileName = this.settingsWidgets.fileName().getValue() + " (" + i + ")";
             i++;
         }
-        final var modifiedInfo = new DependencyInfo(
+        final var modifiedInfo = new ZipperPackInfo(
                 this.editing.info.type(),
                 fileName,
                 this.settingsWidgets.mode().getValue(),
                 this.settingsWidgets.hosts().toMap());
-        DependencyPack modified;
+        ZipperPack modified;
         try {
-            modified = DependencyPack.from(modifiedInfo);
+            modified = ZipperPack.from(modifiedInfo);
         } catch (final IOException e) {
-            modified = DependencyPack.from(modifiedInfo, DependencyPack.TEMPLATE_META);
+            modified = ZipperPack.from(modifiedInfo, ZipperPack.TEMPLATE_META);
         }
         this.onApply.accept(this.editing, modified);
         this.editing = modified;
@@ -163,7 +163,7 @@ public class DependencyEditScreen extends AbstractConfigScreen<DependenciesScree
      */
     protected static record SettingsWidgets(
             EditBox fileName,
-            SelectionInput<DependencyInfo.Mode> mode,
+            SelectionInput<PackMode> mode,
             HostsSettings hosts) {
 
         /**
@@ -172,7 +172,7 @@ public class DependencyEditScreen extends AbstractConfigScreen<DependenciesScree
          * @param editScreen The screen to create the widgets for.
          * @return The newly created SettingsWidgets.
          */
-        public static SettingsWidgets init(final DependencyEditScreen editScreen) {
+        public static SettingsWidgets init(final ZipperPackEditor editScreen) {
             return new SettingsWidgets(
                     initFileName(editScreen),
                     initModeInput(editScreen),
@@ -180,7 +180,7 @@ public class DependencyEditScreen extends AbstractConfigScreen<DependenciesScree
         }
 
         // Input text box for the pack's file name
-        private static EditBox initFileName(final DependencyEditScreen editScreen) {
+        private static EditBox initFileName(final ZipperPackEditor editScreen) {
             final var fileNameEditBox = new EditBox(editScreen.font, Button.DEFAULT_WIDTH,
                     Button.DEFAULT_HEIGHT,
                     Component.literal(editScreen.editing.info.fileName()));
@@ -191,16 +191,18 @@ public class DependencyEditScreen extends AbstractConfigScreen<DependenciesScree
         }
 
         // Selection button for how the pack should be loaded into the game
-        private static SelectionInput<DependencyInfo.Mode> initModeInput(final DependencyEditScreen editScreen) {
-            final LinkedHashSet<DependencyInfo.Mode> orderedModes = new LinkedHashSet<>();
-            for (final DependencyInfo.Mode mode : DependencyInfo.Mode.values()) {
+        private static SelectionInput<PackMode> initModeInput(final ZipperPackEditor editScreen) {
+            final LinkedHashSet<PackMode> orderedModes = new LinkedHashSet<>();
+            for (final PackMode mode : PackMode.values()) {
+                if (mode == PackMode.DISABLED)
+                    continue;
                 orderedModes.add(mode);
             }
-            final var modeInput = new SelectionInput<DependencyInfo.Mode>(0, 0,
+            final var modeInput = new SelectionInput<PackMode>(0, 0,
                     Button.SMALL_WIDTH, Button.DEFAULT_HEIGHT,
                     orderedModes, editScreen.editing.info.mode(),
                     $ -> editScreen.backButton.active = true);
-            for (final DependencyInfo.Mode mode : DependencyInfo.Mode.values()) {
+            for (final PackMode mode : PackMode.values()) {
 
                 // Assign informational tooltips to each mode option
                 final String modeKey = mode.name().toLowerCase().replace('_', '-');
@@ -214,7 +216,7 @@ public class DependencyEditScreen extends AbstractConfigScreen<DependenciesScree
 
         // Input text boxes for the slugs to use for fallback downloading of the pack
         // from web host APIs
-        private static HostsSettings initHostsSettings(final DependencyEditScreen editScreen) {
+        private static HostsSettings initHostsSettings(final ZipperPackEditor editScreen) {
             final String hostsKey = KEY + ".hosts";
             final Component hostsHeader = Component.translatable(hostsKey);
             final Tooltip hostsTooltip = Tooltip.create(
@@ -229,9 +231,9 @@ public class DependencyEditScreen extends AbstractConfigScreen<DependenciesScree
             hostsDropdown.setTooltip(hostsTooltip);
 
             // Build slug input text boxes for each web host API
-            final EnumMap<DependencyInfo.Host, HostsSettings.HostWidget> hostsWidgets = new EnumMap<>(
-                    DependencyInfo.Host.class);
-            for (final DependencyInfo.Host host : DependencyInfo.Host.values()) {
+            final EnumMap<ZipperPackInfo.Host, HostsSettings.HostWidget> hostsWidgets = new EnumMap<>(
+                    ZipperPackInfo.Host.class);
+            for (final ZipperPackInfo.Host host : ZipperPackInfo.Host.values()) {
                 final HostsSettings.HostWidget hostWidget = new HostsSettings.HostWidget(
                         host, 0, 0, hostsDropdown.getInnerWidth(), editScreen.font,
                         $ -> editScreen.minecraft.setScreen(new HelpButtonPopupScreen(editScreen, host)));
@@ -246,11 +248,11 @@ public class DependencyEditScreen extends AbstractConfigScreen<DependenciesScree
         }
 
         public static record HostsSettings(DropdownContainer dropdown,
-                EnumMap<DependencyInfo.Host, HostWidget> widgets) {
+                EnumMap<ZipperPackInfo.Host, HostWidget> widgets) {
 
-            public EnumMap<DependencyInfo.Host, String> toMap() {
-                final EnumMap<DependencyInfo.Host, String> map = new EnumMap<>(DependencyInfo.Host.class);
-                for (final DependencyInfo.Host host : DependencyInfo.Host.values()) {
+            public EnumMap<ZipperPackInfo.Host, String> toMap() {
+                final EnumMap<ZipperPackInfo.Host, String> map = new EnumMap<>(ZipperPackInfo.Host.class);
+                for (final ZipperPackInfo.Host host : ZipperPackInfo.Host.values()) {
                     final HostWidget widget = this.widgets.get(host);
                     map.put(host, widget.slugInput.getValue());
                 }
@@ -259,7 +261,7 @@ public class DependencyEditScreen extends AbstractConfigScreen<DependenciesScree
 
             public static class HostWidget extends AbstractContainerWidget {
 
-                public final DependencyInfo.Host host;
+                public final ZipperPackInfo.Host host;
                 public final EditBox slugInput;
                 public final Button helpButton;
                 protected ImageWidget hostIcon;
@@ -268,14 +270,14 @@ public class DependencyEditScreen extends AbstractConfigScreen<DependenciesScree
 
                 private final List<GuiEventListener> children = new ArrayList<>();
 
-                public HostWidget(final DependencyInfo.Host host, final int x, final int y, final int width,
+                public HostWidget(final ZipperPackInfo.Host host, final int x, final int y, final int width,
                         final Font font, final Button.OnPress onPressHelp) {
                     super(x, y, width, Button.DEFAULT_HEIGHT, Component.empty());
                     this.host = host;
 
                     // Input box for the slug to download from
                     this.slugInput = new EditBox(font, 0, Button.DEFAULT_HEIGHT, Component.literal("project-slug"));
-                    this.slugInput.setFilter(DependencyInfo.SLUG_VALIDATOR);
+                    this.slugInput.setFilter(ZipperPackInfo.SLUG_VALIDATOR);
                     this.slugInput.setResponder(value -> {
                         this.responder.accept(value);
                         this.refresh();
@@ -375,11 +377,11 @@ public class DependencyEditScreen extends AbstractConfigScreen<DependenciesScree
      * Screen that shows when you click the "?" button next to a host's slug input
      * text box.
      */
-    public static final class HelpButtonPopupScreen extends AbstractPopupScreen<DependencyEditScreen> {
+    public static final class HelpButtonPopupScreen extends AbstractPopupScreen<ZipperPackEditor> {
 
-        public final DependencyInfo.Host host;
+        public final ZipperPackInfo.Host host;
 
-        protected HelpButtonPopupScreen(final DependencyEditScreen covering, final DependencyInfo.Host host) {
+        protected HelpButtonPopupScreen(final ZipperPackEditor covering, final ZipperPackInfo.Host host) {
             super(covering, 400, 100, Component.empty());
             this.host = host;
         }
@@ -422,9 +424,9 @@ public class DependencyEditScreen extends AbstractConfigScreen<DependenciesScree
     }
 
     @FunctionalInterface
-    public static interface OnApply extends BiConsumer<DependencyPack, DependencyPack> {
+    public static interface OnApply extends BiConsumer<ZipperPack, ZipperPack> {
 
         @Override
-        void accept(final DependencyPack original, final DependencyPack modified);
+        void accept(final ZipperPack original, final ZipperPack modified);
     }
 }

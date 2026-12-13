@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import dev.nekotune.zipper.Config;
 import dev.nekotune.zipper.Zipper;
-import dev.nekotune.zipper.definition.DependencyInfo;
+import dev.nekotune.zipper.definition.PackMode;
 import net.minecraft.server.packs.repository.Pack;
 
 /**
@@ -24,15 +24,13 @@ public class PackMixin {
             return;
         final String id = ((Pack) (Object) this).getId();
         if (Config.INSTANCE.packOverrides.containsKey(id)) {
-            final DependencyInfo.Mode overrideMode = Config.INSTANCE.packOverrides.get(id);
-            if (overrideMode == DependencyInfo.Mode.FORCED) {
+            final PackMode overrideMode = Config.INSTANCE.packOverrides.get(id);
+            if (overrideMode == PackMode.FORCED) {
                 cir.setReturnValue(true);
                 return;
             }
         }
-        final boolean isCondensedGameResource = Config.INSTANCE.condenseGameResources
-                && Set.of(Zipper.GAME_RESOURCES).contains(id);
-        if (Config.INSTANCE.condensedPackIDs.contains(id) || isCondensedGameResource) {
+        if (Config.INSTANCE.condenseGameResources && Set.of(Zipper.GAME_RESOURCES).contains(id)) {
             cir.setReturnValue(true);
             return;
         }

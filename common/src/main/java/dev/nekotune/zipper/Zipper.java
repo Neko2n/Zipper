@@ -3,6 +3,7 @@ package dev.nekotune.zipper;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -12,9 +13,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.nekotune.zipper.DownloadManager.Download;
-import dev.nekotune.zipper.definition.DependencyInfo;
-import dev.nekotune.zipper.definition.DependencyPack;
-import dev.nekotune.zipper.definition.DependencyPack.ModpackResources;
+import dev.nekotune.zipper.definition.ZipperPackInfo;
+import dev.nekotune.zipper.definition.PackMode;
+import dev.nekotune.zipper.definition.ZipperPack;
+import dev.nekotune.zipper.definition.ZipperPack.ModpackResources;
 import dev.nekotune.zipper.platform.Services;
 import dev.nekotune.zipper.platform.services.IPlatformHelper;
 import dev.nekotune.zipper.platform.services.IPlatformHelper.Dist;
@@ -57,30 +59,36 @@ public final class Zipper {
      * @param packs The initial, unordered collection of packs to order.
      * @return The ordered list of packs.
      */
-    public static LinkedList<Pack> reorderPacks(final Collection<Pack> packs) {
+    public static LinkedList<Pack> sortPacks(final Collection<Pack> packs) {
         final LinkedList<Pack> orderedPacks = new LinkedList<>(packs);
 
         // Sort packs into ordered lists
+        final LinkedList<Pack> gameResources = new LinkedList<>();
         final LinkedList<Pack> forcedDependencies = new LinkedList<>();
-        final LinkedList<Pack> condensed = new LinkedList<>();
+        final HashSet<Pack> removedPacks = new HashSet<>();
         for (final Pack pack : packs) {
-            if (pack instanceof final DependencyPack dependency) {
+            final String id = pack.getId();
+            if (pack instanceof final ZipperPack dependency) {
                 if (pack instanceof ModpackResources)
                     continue;
                 switch (dependency.info.mode()) {
                     case FORCED:
                         forcedDependencies.add(pack);
                         break;
-                    // case SUPPORT:
-                    // remove.add(pack);
-                    // break;
                     default:
                         break;
                 }
-            } else if (Config.INSTANCE.condensedPackIDs.contains(pack.getId())) {
-                condensed.add(pack);
+            } else if (Set.of(GAME_RESOURCES).contains(id)) {
+                gameResources.add(pack);
+            } else if (Config.INSTANCE.packOverrides.get(id) == PackMode.FORCED) {
+                forcedDependencies.add(pack);
+            } else if (Config.INSTANCE.packOverrides.get(id) == PackMode.DISABLED) {
+                removedPacks.add(pack);
             }
         }
+
+        // Forcibly disable/remove packs marked for removal
+        orderedPacks.removeAll(removedPacks);
 
         // Sort forced dependency packs as defined in the configuration
         forcedDependencies.sort(Comparator.<Pack>comparingInt(p -> {
@@ -91,13 +99,10 @@ public final class Zipper {
             return loadOrder;
         }).reversed());
 
-        // Sort condensed packs as defined in the configuration
-        condensed.sort(Comparator.<Pack>comparingInt(p -> {
-            return Config.INSTANCE.condensedPackIDs.indexOf(p.getId());
-        }).reversed());
-
         // Remove and re-insert forced dependency packs after modpack resources
-        final LinkedList<Pack> afterModpackResources = new LinkedList<>(condensed);
+        final LinkedList<Pack> afterModpackResources = new LinkedList<>();
+        if (Config.INSTANCE.condenseGameResources)
+            afterModpackResources.addAll(gameResources);
         afterModpackResources.addAll(forcedDependencies);
         orderedPacks.removeAll(afterModpackResources);
         int i = 0;
@@ -125,14 +130,14 @@ public final class Zipper {
      */
     public static void enableDownloadedOptionals(final PackRepository repo, final PackType type) {
         repo.reload();
-        final List<DependencyInfo> optionalEnabled = DownloadManager.getDownloaded().stream()
-                .filter(dependency -> dependency.mode() == DependencyInfo.Mode.OPTIONAL_ENABLED
+        final List<ZipperPackInfo> optionalEnabled = DownloadManager.getDownloaded().stream()
+                .filter(dependency -> dependency.mode() == PackMode.OPTIONAL_ENABLED
                         && dependency.type() == type)
                 .toList();
         final Set<String> selectedPacks = new LinkedHashSet<>(repo.getSelectedIds());
         selectedPacks.addAll(optionalEnabled.stream()
                 .sorted(Comparator.comparingInt(v -> Config.INSTANCE.getLoadOrder(v)))
-                .map(DependencyInfo::packId)
+                .map(ZipperPackInfo::packId)
                 .toList());
         repo.setSelected(selectedPacks);
     }
@@ -145,7 +150,7 @@ public final class Zipper {
      */
     public static final class DownloadTaskThread extends Thread {
 
-        private final List<DependencyInfo> targets;
+        private final List<ZipperPackInfo> targets;
 
         private DownloadTaskThread() {
 
@@ -176,7 +181,7 @@ public final class Zipper {
             // Report successful download
             String report = "[Zipper] [Download Thread] Dependencies download SUCCESS; Took " + downloadTime
                     + " ms; Downloaded: [ ";
-            for (final DependencyInfo target : DownloadManager.getDownloaded()) {
+            for (final ZipperPackInfo target : DownloadManager.getDownloaded()) {
                 report += target.fileName() + ", ";
             }
             report = (report + "]").replace(", ]", " ]");

@@ -7,8 +7,8 @@ import java.util.Arrays;
 import java.util.List;
 
 import dev.nekotune.zipper.Zipper;
-import dev.nekotune.zipper.definition.DependencyInfo;
-import dev.nekotune.zipper.definition.DependencyInfo.Host;
+import dev.nekotune.zipper.definition.ZipperPackInfo;
+import dev.nekotune.zipper.definition.ZipperPackInfo.Host;
 import dev.nekotune.zipper.definition.web.api.ModrinthAPI.*;
 import dev.nekotune.zipper.definition.web.api.WebAPI.APIResponse;
 import net.minecraft.server.packs.PackType;
@@ -22,7 +22,7 @@ public final class Modrinth extends WebHost {
 
     @Override
     protected Host hostType() {
-        return DependencyInfo.Host.MODRINTH;
+        return ZipperPackInfo.Host.MODRINTH;
     }
 
     @Override

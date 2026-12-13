@@ -26,7 +26,7 @@ import net.minecraft.world.flag.FeatureFlagSet;
 /**
  * Custom Pack implementation for modpack dependencies.
  */
-public class DependencyPack extends Pack {
+public class ZipperPack extends Pack {
 
     public static final Pack.Metadata TEMPLATE_META = new Pack.Metadata(Component.empty(), PackCompatibility.COMPATIBLE,
             FeatureFlagSet.of(), List.of());
@@ -43,21 +43,21 @@ public class DependencyPack extends Pack {
                 .append(DECORATOR).withColor(TOKEN_COLOR);
     }, true);
 
-    public final DependencyInfo info;
+    public final ZipperPackInfo info;
 
-    protected DependencyPack(final DependencyInfo info, final PackLocationInfo location,
+    protected ZipperPack(final ZipperPackInfo info, final PackLocationInfo location,
             final ResourcesSupplier resources, final Metadata metadata,
             final PackSelectionConfig selectionConfig) {
         super(location, resources, metadata, selectionConfig);
         this.info = info;
     }
 
-    private static PackLocationInfo getPackLocation(final DependencyInfo info) {
+    private static PackLocationInfo getPackLocation(final ZipperPackInfo info) {
         return new PackLocationInfo(info.packId(),
                 Component.literal(info.fileName()), SOURCE, Optional.empty());
     }
 
-    private static Pack.ResourcesSupplier getPackSupplier(final DependencyInfo info) {
+    private static Pack.ResourcesSupplier getPackSupplier(final ZipperPackInfo info) {
         final Pack.ResourcesSupplier supplier;
         if (Files.isDirectory(info.packDir())) {
             supplier = new PathPackResources.PathResourcesSupplier(info.packDir());
@@ -67,8 +67,8 @@ public class DependencyPack extends Pack {
         return supplier;
     }
 
-    private static PackSelectionConfig getPackSelectionConfig(final DependencyInfo info) {
-        final boolean required = info.mode() == DependencyInfo.Mode.FORCED;
+    private static PackSelectionConfig getPackSelectionConfig(final ZipperPackInfo info) {
+        final boolean required = info.mode() == PackMode.FORCED;
         final Position pos = required ? Position.BOTTOM : Position.TOP;
         return new PackSelectionConfig(required, pos, required);
     }
@@ -81,11 +81,11 @@ public class DependencyPack extends Pack {
      * @param meta The metadata to apply to the pack.
      * @return The newly created DependencyPack object.
      */
-    public static DependencyPack from(final DependencyInfo info, final Metadata meta) {
+    public static ZipperPack from(final ZipperPackInfo info, final Metadata meta) {
         final PackLocationInfo location = getPackLocation(info);
         final Pack.ResourcesSupplier supplier = getPackSupplier(info);
         final PackSelectionConfig selectionConfig = getPackSelectionConfig(info);
-        return new DependencyPack(info, location, supplier, meta, selectionConfig);
+        return new ZipperPack(info, location, supplier, meta, selectionConfig);
     }
 
     /**
@@ -96,7 +96,7 @@ public class DependencyPack extends Pack {
      * @throws IOException           If the pack's file metadata could not be read.
      * @throws FileNotFoundException If the pack's file is not found.
      */
-    public static DependencyPack from(final DependencyInfo info) throws IOException, FileNotFoundException {
+    public static ZipperPack from(final ZipperPackInfo info) throws IOException, FileNotFoundException {
         final PackLocationInfo location = getPackLocation(info);
         final Pack.ResourcesSupplier supplier = getPackSupplier(info);
         final PackSelectionConfig selectionConfig = getPackSelectionConfig(info);
@@ -110,7 +110,7 @@ public class DependencyPack extends Pack {
         if (meta == null) {
             throw new IOException("File metadata could not be read for dependency " + info.toString());
         }
-        return new DependencyPack(info, location, supplier, meta, selectionConfig);
+        return new ZipperPack(info, location, supplier, meta, selectionConfig);
     }
 
     @Override
@@ -125,7 +125,7 @@ public class DependencyPack extends Pack {
         return Component.literal(info.fileName());
     }
 
-    public static final class ModpackResources extends DependencyPack {
+    public static final class ModpackResources extends ZipperPack {
 
         public static final String ID = "modpack_resources";
         public static final String FILE_NAME = "modpack";
@@ -168,7 +168,7 @@ public class DependencyPack extends Pack {
             Config.INSTANCE.condenseGameResources = isCondensed;
         }
 
-        private ModpackResources(final DependencyInfo info) {
+        private ModpackResources(final ZipperPackInfo info) {
             super(info, LOCATION,
                     new PathPackResources.PathResourcesSupplier(PATHS.get(info.type()).getParent()),
                     META, SELECTION_CONFIG);
@@ -214,8 +214,8 @@ public class DependencyPack extends Pack {
             if (!Files.exists(directory)) {
                 Files.createDirectories(directory);
             }
-            final var info = new DependencyInfo(packType, FILE_NAME,
-                    DependencyInfo.Mode.FORCED, new EnumMap<>(DependencyInfo.Host.class));
+            final var info = new ZipperPackInfo(packType, FILE_NAME,
+                    PackMode.FORCED, new EnumMap<>(ZipperPackInfo.Host.class));
             final ModpackResources instance = new ModpackResources(info);
             cache.put(packType, instance);
             return instance;

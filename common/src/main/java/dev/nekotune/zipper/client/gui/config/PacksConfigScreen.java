@@ -1,4 +1,4 @@
-package dev.nekotune.zipper.client.gui.config.dependencies;
+package dev.nekotune.zipper.client.gui.config;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -13,6 +13,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
@@ -25,11 +26,11 @@ import dev.nekotune.zipper.Resources;
 import dev.nekotune.zipper.Zipper;
 import dev.nekotune.zipper.client.PackDirectoryWatcher;
 import dev.nekotune.zipper.client.gui.AbstractPopupScreen;
-import dev.nekotune.zipper.client.gui.config.AbstractConfigScreen;
 import dev.nekotune.zipper.client.gui.widgets.PackWidget;
 import dev.nekotune.zipper.client.gui.widgets.container.SettingsList;
-import dev.nekotune.zipper.definition.DependencyInfo;
-import dev.nekotune.zipper.definition.DependencyPack;
+import dev.nekotune.zipper.definition.ZipperPackInfo;
+import dev.nekotune.zipper.definition.PackMode;
+import dev.nekotune.zipper.definition.ZipperPack;
 import dev.nekotune.zipper.platform.Services;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
@@ -64,14 +65,14 @@ import net.minecraft.server.packs.repository.ServerPacksSource;
 /**
  * Screen which shows a list of active dependencies.
  * Dependencies in the list may be edited with a button, opening
- * {@link DependencyEditScreen}.
+ * {@link ZipperPackEditor}.
  * Dependencies in the list may be removed with a button.
  * New dependencies may be added to the list with a button.
  * Dependencies may be re-ordered with arrow buttons.
  */
-public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScreen<?>> {
+public class PacksConfigScreen extends AbstractConfigScreen<AbstractConfigScreen<?>> {
 
-    protected static final String KEY = AbstractConfigScreen.KEY + ".dependencies";
+    public static final String KEY = AbstractConfigScreen.KEY + ".dependencies";
 
     private static final Map<PackType, Component> TITLES = new EnumMap<>(Map.of(
             PackType.CLIENT_RESOURCES, Component
@@ -86,18 +87,18 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
 
     private final PackRepository packRepository;
     private final Path vanillaPackFolder;
-    private final HashSet<DependencyPack> packs$original;
-    private final HashSet<DependencyPack> packs;
+    private final HashSet<ZipperPack> packs$original;
+    private final HashSet<ZipperPack> zipperPacks;
     private final LinkedList<String> orderedPackIDs;
     private final LinkedList<String> orderedPackIDs$original;
-    private final HashMap<Pack, DependencyInfo.Mode> packOverrides;
+    private final HashMap<Pack, PackMode> packOverrides = new HashMap<>();
     private final HashMap<Pack, Path> vanillaPacks = new HashMap<>();
     private final PackType packType;
     private int ticksToReload = 0;
     private Optional<PackDirectoryWatcher> vanillaPackWatcher = Optional.empty();
     protected final Button createPackButton;
 
-    public DependenciesScreen(final AbstractConfigScreen<?> lastScreen, final PackType packType) {
+    public PacksConfigScreen(final AbstractConfigScreen<?> lastScreen, final PackType packType) {
         super(TITLES.get(packType), lastScreen);
         this.packType = packType;
 
@@ -118,32 +119,42 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
         };
         this.reloadVanillaPacks();
 
-        // Set up ordered original + modified pack lists
+        // Store built-in / feature packs
+        final Set<String> gameResourceIds = Set.of(Zipper.GAME_RESOURCES);
+        for (final Pack pack : this.packRepository.getAvailablePacks()) {
+            if (pack instanceof ZipperPack
+                    || gameResourceIds.contains(pack.getId()))
+                continue;
+            final PackSource source = pack.getPackSource();
+            if (source != PackSource.BUILT_IN
+                    && source != PackSource.FEATURE)
+                continue;
+            final PackMode mode = Config.INSTANCE.packOverrides
+                    .getOrDefault(pack.getId(), PackMode.OPTIONAL_DISABLED);
+            if (pack.location().knownPackInfo().isPresent())
+                this.packOverrides.put(pack, mode);
+        }
+
+        // Set up original + modified pack lists
         this.packs$original = new LinkedHashSet<>(Config.INSTANCE.dependencies.stream()
                 .filter(d -> d.type() == packType)
                 .map(d -> {
                     try {
-                        return DependencyPack.from(d);
+                        return ZipperPack.from(d);
                     } catch (final IOException e) {
-                        return DependencyPack.from(d, DependencyPack.TEMPLATE_META);
+                        return ZipperPack.from(d, ZipperPack.TEMPLATE_META);
                     }
                 })
                 .toList());
-        this.packs = new LinkedHashSet<>(this.packs$original);
-
-        // Set up required packs override list
-        this.packOverrides = new HashMap<>();
-        for (final Pack pack : this.packRepository.getAvailablePacks()) {
-            if (Config.INSTANCE.packOverrides.containsKey(pack.getId())) {
-                this.packOverrides.put(pack, Config.INSTANCE.packOverrides.get(pack.getId()));
-            }
-        }
+        this.zipperPacks = new LinkedHashSet<>(this.packs$original);
 
         // Set up initial pack order
         this.orderedPackIDs$original = new LinkedList<>();
-        Zipper.reorderPacks(this.packRepository.getSelectedPacks().stream()
-                .filter(p -> !(p instanceof DependencyPack.ModpackResources)
-                        && p instanceof final DependencyPack dp && dp.info.mode().isOrdered)
+        Zipper.sortPacks(this.packRepository.getAvailablePacks().stream()
+                .filter(p -> !(p instanceof ZipperPack.ModpackResources)
+                        && (Config.INSTANCE.orderedPackIDs.contains(p.getId())
+                                || (p instanceof final ZipperPack dp
+                                        && dp.info.mode().isOrdered)))
                 .toList())
                 .stream()
                 .map(Pack::getId)
@@ -153,9 +164,9 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
         // Button to create a new zipper pack from scratch
         this.createPackButton = Button.builder(
                 Component.literal("+").withStyle(ChatFormatting.BOLD),
-                (final Button button) -> editDependency(
-                        DependencyPack.from(DependencyInfo.createDefault(this.packType),
-                                DependencyPack.TEMPLATE_META)))
+                (final Button button) -> openPackEditor(
+                        ZipperPack.from(ZipperPackInfo.createDefault(this.packType),
+                                ZipperPack.TEMPLATE_META)))
                 .size(Button.DEFAULT_HEIGHT, Button.DEFAULT_HEIGHT)
                 .build();
         final Tooltip createPackTooltip = Tooltip.create(Component.translatable(KEY + ".button.create-new.tooltip"));
@@ -198,30 +209,36 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
      */
     protected void apply() {
         Config.INSTANCE.dependencies.removeAll(this.packs$original.stream().map(p -> p.info).toList());
-        Config.INSTANCE.dependencies.addAll(this.packs.stream().map(p -> p.info).toList());
+        Config.INSTANCE.dependencies.addAll(this.zipperPacks.stream().map(p -> p.info).toList());
         Config.INSTANCE.orderedPackIDs.removeAll(this.orderedPackIDs$original);
         Config.INSTANCE.orderedPackIDs.addAll(this.orderedPackIDs);
         Config.INSTANCE.packOverrides.clear();
         for (final Pack pack : this.packOverrides.keySet()) {
-            final DependencyInfo.Mode mode = this.packOverrides.get(pack);
+            final PackMode mode = this.packOverrides.get(pack);
             Config.INSTANCE.packOverrides.put(pack.getId(), mode);
         }
     }
 
-    // Opens the editor screen for the given dependency.
-    private final void editDependency(final DependencyPack dependency) {
-        final DependencyEditScreen.OnApply injectModified = (final DependencyPack original,
-                final DependencyPack modified) -> {
-            this.packs.remove(original);
-            this.packs.add(modified);
-            this.refresh();
-        };
-        final HashSet<String> takenFileNames = new HashSet<>(this.packs.stream()
-                .map(p -> p.info.fileName())
-                .filter(s -> s != dependency.info.fileName())
-                .toList());
-        takenFileNames.add(DependencyInfo.createDefault(packType).fileName());
-        this.minecraft.setScreen(new DependencyEditScreen(this, dependency, injectModified, takenFileNames));
+    // Opens the editor GUI for the given pack.
+    private final void openPackEditor(final Pack pack) {
+        if (pack instanceof final ZipperPack dp) {
+            final ZipperPackEditor.OnApply injectModified = (final ZipperPack original,
+                    final ZipperPack modified) -> {
+                this.zipperPacks.remove(original);
+                this.zipperPacks.add(modified);
+                this.refresh();
+            };
+            final HashSet<String> takenFileNames = new HashSet<>(this.zipperPacks.stream()
+                    .map(p -> p.info.fileName())
+                    .filter(s -> s != dp.info.fileName())
+                    .toList());
+            takenFileNames.add(ZipperPackInfo.createDefault(packType).fileName());
+            this.minecraft.setScreen(new ZipperPackEditor(this, dp, injectModified, takenFileNames));
+        } else {
+            this.minecraft.setScreen(new PackOverrideEditor(this, this.font, pack,
+                    this.packOverrides.getOrDefault(pack, PackMode.OPTIONAL_DISABLED),
+                    this.packOverrides::put));
+        }
     }
 
     @Override
@@ -286,7 +303,7 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
 
         // Modpack resources listing with help & "open folder" buttons
         try {
-            final DependencyPack.ModpackResources pack = DependencyPack.ModpackResources.get(this.packType);
+            final ZipperPack.ModpackResources pack = ZipperPack.ModpackResources.get(this.packType);
             builder.addElement(new Entry.ModpackResourcesEntry(this, pack));
 
             // Button which opens the pack folder for the modpack resources pack
@@ -304,25 +321,28 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
         }
 
         // List packs in order, separated into sections by mode
-        final EnumMap<DependencyInfo.Mode, LinkedList<Pack>> sortedPacks = new EnumMap<>(
-                DependencyInfo.Mode.class);
-        this.packs.forEach((final DependencyPack pack) -> {
+        final EnumMap<PackMode, LinkedList<Pack>> sortedPacks = new EnumMap<>(
+                PackMode.class);
+        this.zipperPacks.forEach((final ZipperPack pack) -> {
             sortedPacks.computeIfAbsent(pack.info.mode(), $ -> new LinkedList<>()).add(pack);
         });
-        for (final DependencyInfo.Mode mode : DependencyInfo.Mode.values()) {
+        this.packOverrides.forEach((pack, mode) -> {
+            sortedPacks.computeIfAbsent(mode, $ -> new LinkedList<>()).add(pack);
+        });
+        for (final PackMode mode : PackMode.values()) {
             final LinkedList<Pack> unordered = sortedPacks.getOrDefault(mode, new LinkedList<>());
             sortedPacks.put(mode, new LinkedList<>(unordered.stream()
                     .sorted(Comparator.comparingInt(p -> this.orderedPackIDs.indexOf(p.getId())))
                     .toList()));
         }
-        populateSection(builder, sortedPacks.get(DependencyInfo.Mode.FORCED),
+        populateSection(builder, sortedPacks.get(PackMode.FORCED),
                 true, Component.translatable(KEY + ".section.forced.title"));
-        populateSection(builder, sortedPacks.get(DependencyInfo.Mode.OPTIONAL_ENABLED),
+        populateSection(builder, sortedPacks.get(PackMode.OPTIONAL_ENABLED),
                 true, Component.translatable(KEY + ".section.optional-enabled.title"));
-        populateSection(builder, sortedPacks.get(DependencyInfo.Mode.OPTIONAL_DISABLED),
+        populateSection(builder, sortedPacks.get(PackMode.OPTIONAL_DISABLED),
                 false, Component.translatable(KEY + ".section.optional-disabled.title"));
-        // populateSection(builder, sortedPacks.get(DependencyInfo.Mode.SUPPORT),
-        // false, Component.translatable(KEY + ".section.support.title"));
+        populateSection(builder, sortedPacks.get(PackMode.DISABLED),
+                false, Component.translatable(KEY + ".section.disabled.title"));
 
         // List vanilla packs that can be converted into zipper packs
         final Component sectionTitle = Component.translatable(KEY + ".section.vanilla.title")
@@ -347,8 +367,11 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
         if (packs.size() == 0)
             return;
         final Function<Pack, Entry<? extends Pack>> constructEntry = p -> {
-            if (p instanceof final DependencyPack dp) {
-                return new Entry.DependencyEntry(this, dp);
+            if (p instanceof final ZipperPack dp) {
+                return new Entry.ZipperPackEntry(this, dp);
+            }
+            if (this.packOverrides.containsKey(p)) {
+                return new Entry.EditableEntry<>(this, p);
             }
             return new Entry<Pack>(this, p);
         };
@@ -356,8 +379,11 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
         if (canMove) {
             Optional<Entry<? extends Pack>> above = Optional.empty();
             Optional<Entry<? extends Pack>> below = Optional.empty();
+            this.orderedPackIDs.removeAll(packs.stream().map(Pack::getId).toList());
             for (int i = 0; i < packs.size(); i++) {
-                final Entry<? extends Pack> entry = below.orElse(constructEntry.apply(packs.get(i)));
+                final Pack pack = packs.get(i);
+                this.orderedPackIDs.add(pack.getId());
+                final Entry<? extends Pack> entry = below.orElse(constructEntry.apply(pack));
                 if (i + 1 < packs.size()) {
                     final Pack nextPack = packs.get(i + 1);
                     below = Optional.of(constructEntry.apply(nextPack));
@@ -378,9 +404,9 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
         final Path filePath = this.vanillaPacks.get(pack);
         final String fileName = filePath.getFileName().toString()
                 .replace(".zip", "");
-        final boolean fileExists = Files.exists(DependencyInfo.folder(packType)
+        final boolean fileExists = Files.exists(ZipperPackInfo.folder(packType)
                 .resolve(fileName + ".zip"));
-        final boolean isRegistered = this.packs.stream()
+        final boolean isRegistered = this.zipperPacks.stream()
                 .anyMatch(p -> fileName.equals(p.info.fileName()));
         return fileExists && isRegistered;
     }
@@ -416,12 +442,12 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
         protected final ZipperPackWidget packWidget;
         protected final PriorityButtons priorityButtons;
         protected final LinkedList<Button> interactionButtons;
-        public final DependenciesScreen screen;
+        public final PacksConfigScreen screen;
         public final T pack;
         public Optional<Entry<? extends Pack>> above = Optional.empty();
         public Optional<Entry<? extends Pack>> below = Optional.empty();
 
-        public Entry(final DependenciesScreen screen, final T pack) {
+        public Entry(final PacksConfigScreen screen, final T pack) {
             super(0, 0, screen.getInnerWidth() - 4, PackWidget.HEIGHT, pack.getTitle());
             this.screen = screen;
             this.pack = pack;
@@ -648,10 +674,10 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
             }
 
             public ResourceLocation getPackIcon() {
-                if (this.pack instanceof DependencyPack.ModpackResources) {
+                if (this.pack instanceof ZipperPack.ModpackResources) {
                     return Resources.Gui.MODPACK_RESOURCES_ICON;
                 }
-                if (this.pack instanceof final DependencyPack dependencyPack
+                if (this.pack instanceof final ZipperPack dependencyPack
                         && !dependencyPack.info.fileExists()) {
                     return Resources.Gui.DEFAULT_PACK_ICON;
                 }
@@ -668,9 +694,9 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
             }
         }
 
-        public static final class DependencyEntry extends Entry<DependencyPack> {
+        public static sealed class EditableEntry<T extends Pack> extends Entry<T> {
 
-            public DependencyEntry(final DependenciesScreen screen, final DependencyPack pack) {
+            public EditableEntry(final PacksConfigScreen screen, final T pack) {
                 super(screen, pack);
             }
 
@@ -681,7 +707,7 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
                 // Button which modifies the dependency's information
                 final Resources.Sprite editIcon = Resources.Gui.Sprites.Icons.EDIT;
                 final Button editButton = SpriteIconButton.builder(Component.empty(),
-                        (final Button button) -> this.screen.editDependency(pack),
+                        (final Button button) -> this.screen.openPackEditor(pack),
                         true)
                         .size(Button.DEFAULT_HEIGHT, Button.DEFAULT_HEIGHT)
                         .sprite(editIcon.location(), editIcon.width(), editIcon.height())
@@ -689,6 +715,21 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
                 editButton.setTooltip(Tooltip.create(
                         Component.translatableWithFallback(KEY + ".edit.tooltip",
                                 "Edit dependency")));
+
+                buttons.add(editButton);
+                return buttons;
+            }
+        }
+
+        public static final class ZipperPackEntry extends EditableEntry<ZipperPack> {
+
+            public ZipperPackEntry(final PacksConfigScreen screen, final ZipperPack pack) {
+                super(screen, pack);
+            }
+
+            @Override
+            public LinkedList<Button> constructInteractionButtons() {
+                final LinkedList<Button> buttons = super.constructInteractionButtons();
 
                 // Button which deletes the dependency from the list
                 final Resources.Sprite deleteIcon = Resources.Gui.Sprites.Icons.DELETE;
@@ -705,16 +746,15 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
                         Component.translatableWithFallback(KEY + ".delete.tooltip",
                                 "Delete dependency").withStyle(ChatFormatting.RED)));
 
-                buttons.add(editButton);
                 buttons.add(deleteButton);
                 return buttons;
             }
 
-            public static final class DeleteConfirmationScreen extends AbstractPopupScreen<DependenciesScreen> {
+            public static final class DeleteConfirmationScreen extends AbstractPopupScreen<PacksConfigScreen> {
                 private static final int CONFIRM_CD_TICKS = 30;
 
                 private boolean confirmed = false;
-                private final Entry.DependencyEntry entry;
+                private final Entry.ZipperPackEntry entry;
                 private int elapsed = 0;
                 private final StringWidget questionText;
                 private final StringWidget warningText;
@@ -725,8 +765,8 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
                     this.onClose();
                 };
 
-                protected DeleteConfirmationScreen(final DependenciesScreen covering,
-                        final Entry.DependencyEntry entry) {
+                protected DeleteConfirmationScreen(final PacksConfigScreen covering,
+                        final Entry.ZipperPackEntry entry) {
                     super(covering, 340, 100 + Button.DEFAULT_HEIGHT, Component.empty());
                     this.entry = entry;
                     this.font = covering.minecraft.font;
@@ -780,7 +820,7 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
                 public void onClose() {
                     super.onClose();
                     if (this.confirmed) {
-                        this.entry.screen.packs.remove(this.entry.pack);
+                        this.entry.screen.zipperPacks.remove(this.entry.pack);
                         final boolean isEnabled = this.entry.pack.info.type() == PackType.CLIENT_RESOURCES
                                 && this.entry.screen.minecraft.getResourcePackRepository()
                                         .getSelectedIds().contains(this.entry.pack.getId());
@@ -812,9 +852,9 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
             }
         }
 
-        public static final class ModpackResourcesEntry extends Entry<DependencyPack.ModpackResources> {
+        public static final class ModpackResourcesEntry extends Entry<ZipperPack.ModpackResources> {
 
-            public ModpackResourcesEntry(final DependenciesScreen screen, final DependencyPack.ModpackResources pack) {
+            public ModpackResourcesEntry(final PacksConfigScreen screen, final ZipperPack.ModpackResources pack) {
                 super(screen, pack);
             }
 
@@ -841,7 +881,7 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
          */
         public static final class VanillaEntry extends Entry<Pack> {
 
-            public VanillaEntry(final DependenciesScreen screen, final Pack pack) {
+            public VanillaEntry(final PacksConfigScreen screen, final Pack pack) {
                 super(screen, pack);
             }
 
@@ -873,7 +913,7 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
                 if (!destFileName.endsWith(".zip")) {
                     destFileName += ".zip";
                 }
-                final Path dest = DependencyInfo.folder(this.screen.packType)
+                final Path dest = ZipperPackInfo.folder(this.screen.packType)
                         .resolve(destFileName);
                 try {
                     Files.createDirectories(dest.getParent());
@@ -887,18 +927,18 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
                             + src + "\" to \"" + dest + "\"", e);
                     return;
                 }
-                final DependencyInfo info = new DependencyInfo(this.screen.packType,
+                final ZipperPackInfo info = new ZipperPackInfo(this.screen.packType,
                         src.getFileName().toString().replace(".zip", ""),
-                        DependencyInfo.Mode.OPTIONAL_DISABLED,
-                        new EnumMap<>(DependencyInfo.Host.class));
-                DependencyPack pack;
+                        PackMode.OPTIONAL_DISABLED,
+                        new EnumMap<>(ZipperPackInfo.Host.class));
+                ZipperPack pack;
                 try {
-                    pack = DependencyPack.from(info);
+                    pack = ZipperPack.from(info);
                 } catch (final IOException e) {
-                    pack = DependencyPack.from(info, DependencyPack.TEMPLATE_META);
+                    pack = ZipperPack.from(info, ZipperPack.TEMPLATE_META);
                 }
-                this.screen.packs.add(pack);
-                this.screen.editDependency(pack);
+                this.screen.zipperPacks.add(pack);
+                this.screen.openPackEditor(pack);
             }
 
             private static void zipDirectory(final Path src, final Path dest)

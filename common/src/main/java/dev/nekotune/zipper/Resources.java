@@ -1,6 +1,6 @@
 package dev.nekotune.zipper;
 
-import dev.nekotune.zipper.definition.DependencyInfo;
+import dev.nekotune.zipper.definition.ZipperPackInfo;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
@@ -50,6 +50,8 @@ public interface Resources {
                         Zipper.MOD_ID, "icon/close"), 14, 14);
                 public static final Sprite SEARCH = new Sprite(ResourceLocation.fromNamespaceAndPath(
                         Zipper.MOD_ID, "icon/search"), 12, 12);
+                public static final Sprite CREDITS = new Sprite(ResourceLocation.fromNamespaceAndPath(
+                        Zipper.MOD_ID, "icon/credits"), 12, 12);
 
                 public static interface Host {
                     public static final HostIcons MODRINTH = new HostIcons(
@@ -98,7 +100,7 @@ public interface Resources {
     }
 
     public static record HostIcons(Sprite logo, Sprite buttonOn, Sprite buttonOff) {
-        public static HostIcons of(final DependencyInfo.Host host) {
+        public static HostIcons of(final ZipperPackInfo.Host host) {
             switch (host) {
                 case MODRINTH:
                     return Gui.Sprites.Icons.Host.MODRINTH;

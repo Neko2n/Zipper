@@ -5,7 +5,7 @@ import java.util.LinkedList;
 import dev.nekotune.zipper.Zipper;
 import dev.nekotune.zipper.client.gui.widgets.PackWidget;
 import dev.nekotune.zipper.client.gui.widgets.container.ScrollContainer;
-import dev.nekotune.zipper.definition.DependencyPack.ModpackResources;
+import dev.nekotune.zipper.definition.ZipperPack.ModpackResources;
 import dev.nekotune.zipper.mixin.minecraft.client.TransferableSelectionList.PackEntryMixin;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenAxis;
@@ -27,12 +27,10 @@ public class ModpackCreditsPopup extends AbstractPopupScreen<Screen> {
     public static final Component TITLE_CONDENSED = Component
             .translatable(Zipper.MOD_ID + ".condensed-resources.credits.title");
 
-    protected final ScrollContainer scrollContainer;
     protected final LinkedList<Pack> packs;
 
     public ModpackCreditsPopup(final Screen covering, final LinkedList<Pack> packs) {
         super(covering, WIDTH, 0, ModpackResources.isCondensed() ? TITLE_CONDENSED : TITLE);
-        this.scrollContainer = new ScrollContainer(0, 0, 0, 0);
         this.packs = packs;
     }
 
@@ -59,17 +57,18 @@ public class ModpackCreditsPopup extends AbstractPopupScreen<Screen> {
         final ScreenRectangle rect = this.getPopupRectangle();
 
         // Add packs list
-        this.scrollContainer.setPosition(rect.left() + this.getPaddingX(),
+        final var scrollContainer = new ScrollContainer(0, 0, 0, 0);
+        scrollContainer.setPosition(rect.left() + this.getPaddingX(),
                 rect.top() + this.getTitleHeight());
-        this.scrollContainer.setSize(rect.width() - this.getPaddingX() * 2,
+        scrollContainer.setSize(rect.width() - this.getPaddingX() * 2,
                 rect.height() - this.getTitleHeight() - this.getPaddingBottom());
-        this.addWidget(this.scrollContainer);
+        this.addRenderableWidget(scrollContainer);
 
         // Populate packs list
         for (final Pack pack : packs) {
             final PackWidget<Pack> widget = new PackWidget<>(this.minecraft, 0, 0,
-                    this.scrollContainer.getWidth() - 4, pack);
-            this.scrollContainer.addChild(widget, widget.getNarration(),
+                    scrollContainer.getWidth() - 4, pack);
+            scrollContainer.addChild(widget, widget.getNarration(),
                     settings -> settings.paddingBottom(8).paddingTop(8));
         }
     }
@@ -84,12 +83,11 @@ public class ModpackCreditsPopup extends AbstractPopupScreen<Screen> {
                 rect.getCenterInAxis(ScreenAxis.HORIZONTAL), rect.top() + this.getTitleHeight() / 2,
                 0xFFFFFFFF);
 
-        // Pack list
-        guiGraphics.hLine(rect.left() + this.getPaddingX(), rect.right() - this.getPaddingX(),
-                rect.top() + this.getTitleHeight(), 0xFFFFFFFF);
-        guiGraphics.hLine(rect.left() + this.getPaddingX(), rect.right() - this.getPaddingX(),
-                rect.bottom() - this.getPaddingBottom(), 0xFFFFFFFF);
-        this.scrollContainer.render(guiGraphics, mouseX, mouseY, partialTick);
+        // Pack list container lines
+        // guiGraphics.hLine(rect.left() + this.getPaddingX(), rect.right() - this.getPaddingX(),
+        //         rect.top() + this.getTitleHeight(), 0xFFFFFFFF);
+        // guiGraphics.hLine(rect.left() + this.getPaddingX(), rect.right() - this.getPaddingX(),
+        //         rect.bottom() - this.getPaddingBottom(), 0xFFFFFFFF);
     }
 
 }

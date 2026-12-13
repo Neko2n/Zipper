@@ -5,7 +5,7 @@ import java.nio.file.Files;
 import java.util.function.Consumer;
 import dev.nekotune.zipper.Config;
 import dev.nekotune.zipper.Zipper;
-import dev.nekotune.zipper.definition.DependencyPack.ModpackResources;
+import dev.nekotune.zipper.definition.ZipperPack.ModpackResources;
 import dev.nekotune.zipper.mixin.minecraft.shared.PackRepositoryMixin;
 
 import net.minecraft.server.packs.PackType;
@@ -17,11 +17,11 @@ import net.minecraft.server.packs.repository.RepositorySource;
  * 
  * @see PackRepositoryMixin
  */
-public class DependencyPackSource implements RepositorySource {
+public class ZipperPackSource implements RepositorySource {
 
     private final PackType packType;
 
-    public DependencyPackSource(final PackType packType) {
+    public ZipperPackSource(final PackType packType) {
         this.packType = packType;
     }
 
@@ -29,15 +29,15 @@ public class DependencyPackSource implements RepositorySource {
     public void loadPacks(final Consumer<Pack> onLoad) {
 
         // Load web dependencies
-        for (final DependencyInfo dependency : Config.INSTANCE.dependencies) {
+        for (final ZipperPackInfo dependency : Config.INSTANCE.dependencies) {
             if (dependency.type() != this.packType)
                 continue;
-            // if (dependency.mode() == DependencyInfo.Mode.SUPPORT)
-            //     continue;
+            if (dependency.mode() == PackMode.DISABLED)
+                continue;
             if (!Files.exists(dependency.packDir()))
                 continue;
             try {
-                final DependencyPack pack = DependencyPack.from(dependency);
+                final ZipperPack pack = ZipperPack.from(dependency);
                 onLoad.accept(pack);
             } catch (final IOException e) {
                 Zipper.LOG.error("Failed to load pack for dependency: " + dependency, e);

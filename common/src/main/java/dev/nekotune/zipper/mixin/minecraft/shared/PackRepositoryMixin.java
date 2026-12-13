@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import dev.nekotune.zipper.Zipper;
-import dev.nekotune.zipper.definition.DependencyPackSource;
+import dev.nekotune.zipper.definition.ZipperPackSource;
 
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.BuiltInPackSource;
@@ -33,7 +33,7 @@ public class PackRepositoryMixin {
                 final var accessor = (BuiltInPackSourceAccessor) source;
                 final RepositorySource[] extended = Arrays.copyOf(sources, sources.length + 1);
                 final PackType packType = accessor.zipper$getPackType();
-                final RepositorySource added = new DependencyPackSource(packType);
+                final RepositorySource added = new ZipperPackSource(packType);
                 extended[sources.length] = added;
                 return extended;
             }
@@ -47,6 +47,6 @@ public class PackRepositoryMixin {
     @Inject(method = "rebuildSelected", at = @At("RETURN"), cancellable = true)
     private void zipper$reorderDependencies(final Collection<String> ids,
             final CallbackInfoReturnable<List<Pack>> cir) {
-        cir.setReturnValue(Zipper.reorderPacks(cir.getReturnValue()));
+        cir.setReturnValue(Zipper.sortPacks(cir.getReturnValue()));
     }
 }

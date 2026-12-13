@@ -10,7 +10,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-import dev.nekotune.zipper.definition.DependencyInfo;
+import dev.nekotune.zipper.definition.ZipperPackInfo;
 import dev.nekotune.zipper.definition.web.api.WebAPI.APIResponse;
 import net.minecraft.server.packs.PackType;
 
@@ -18,7 +18,7 @@ public abstract class WebHost {
 
     protected static final int HTTP_TIMEOUT_MILLIS = 30000;
 
-    protected abstract DependencyInfo.Host hostType();
+    protected abstract ZipperPackInfo.Host hostType();
     
     protected abstract APIResponse<Path> GET(final String slug,
             final PackType packType, final Path downloadTo) throws
@@ -66,7 +66,7 @@ public abstract class WebHost {
      * @return The downloaded file's path, or {@link Optional#empty()} if the
      *         download failed.
      */
-    public final APIResponse<Path> download(final DependencyInfo target)
+    public final APIResponse<Path> download(final ZipperPackInfo target)
             throws IOException, InterruptedException, SecurityException, TimeoutException {
 
         // Send an http GET request for the best file

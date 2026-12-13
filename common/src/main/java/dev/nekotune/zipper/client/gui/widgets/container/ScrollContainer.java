@@ -39,6 +39,7 @@ public class ScrollContainer extends AbstractContainerWidget {
     protected final void clearChildren() {
         this.layout = LinearLayout.vertical();
         this.children.clear();
+        this.setMessage(Component.empty());
     }
 
     protected final void updateLayout() {
@@ -63,7 +64,8 @@ public class ScrollContainer extends AbstractContainerWidget {
     }
 
     public final void addChild(final LayoutElement child, final Component narration) {
-        this.addChild(child, narration, $ -> {});
+        this.addChild(child, narration, $ -> {
+        });
     }
 
     // Match children positions to parent

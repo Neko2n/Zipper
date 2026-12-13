@@ -18,8 +18,11 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonIOException;
 import com.google.gson.JsonSyntaxException;
 import com.google.gson.annotations.Since;
-import dev.nekotune.zipper.definition.DependencyInfo;
+
+import dev.nekotune.zipper.definition.PackMode;
+import dev.nekotune.zipper.definition.ZipperPackInfo;
 import dev.nekotune.zipper.platform.Services;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 
 public final class Config {
@@ -27,8 +30,7 @@ public final class Config {
     /**
      * Where the configuration file is located.
      */
-    public static final Path FILE_PATH = Path.of("config",
-            "dependencies." + Zipper.MOD_ID + ".json");
+    public static final Path FILE_PATH = Path.of("config", "." + Zipper.MOD_ID, "config.json");
 
     private static final Gson GSON = new GsonBuilder()
             .setVersion(1.0)
@@ -42,28 +44,27 @@ public final class Config {
     public boolean production = false;
 
     @Since(1.0)
-    public HashSet<DependencyInfo> dependencies = new HashSet<>();
+    public HashSet<ZipperPackInfo> dependencies = new HashSet<>();
 
     // Treats vanilla, mod_resources, and mod_data as condensed
     @Since(1.0)
     public boolean condenseGameResources = false;
 
-    // Condenses the given packs into the "Modpack Resources" pack
-    // The order of this list determines what order condensed packs load in
-    @Since(1.0)
-    public LinkedList<String> condensedPackIDs = new LinkedList<>();
-
-    // Determines which packs should be hidden from selection GUIs
-    @Since(1.0)
-    public HashSet<String> hiddenPackIDs = new HashSet<>();
-
     // Overrides the loading logic of existing packs
     @Since(1.0)
-    public HashMap<String, DependencyInfo.Mode> packOverrides = new HashMap<>();
+    public HashMap<String, PackMode> packOverrides = new HashMap<>();
 
     // Determines the loading order of packs
     @Since(1.0)
     public LinkedList<String> orderedPackIDs = new LinkedList<>();
+
+    // Prevents players from loading their own resource packs if false
+    @Since(1.0)
+    public boolean customClientResourcesEnabled = true;
+
+    // Prevents players from loading their own data packs if false
+    @Since(1.0)
+    public boolean customServerDataEnabled = true;
 
     @Since(1.0)
     public boolean warnEnabled = true;
@@ -92,14 +93,26 @@ public final class Config {
 
     /**
      * @return The order number in which the given pack loads.
-     * Returns -1 if the given pack is not in the config.
+     *         Returns -1 if the given pack is not in the config.
      */
-    public int getLoadOrder(final DependencyInfo info) {
+    public int getLoadOrder(final ZipperPackInfo info) {
         return this.orderedPackIDs.indexOf(info.packId());
     }
 
     public int getLoadOrder(final Pack pack) {
         return this.orderedPackIDs.indexOf(pack.getId());
+    }
+
+    /**
+     * Whether players may load their own packs of the given type.
+     * @param packType The type of pack to check
+     * @return True if users can add custom packs, false otherwise
+     */
+    public boolean customPacksEnabled(final PackType packType) {
+        return switch (packType) {
+            case CLIENT_RESOURCES -> this.customClientResourcesEnabled;
+            case SERVER_DATA -> this.customServerDataEnabled;
+        };
     }
 
     /**
@@ -170,8 +183,8 @@ public final class Config {
 
         // Filter out invalid entries and count number of web dependencies for safety
         final AtomicInteger webDependencies = new AtomicInteger(0);
-        final List<DependencyInfo> dependencies = config.dependencies.stream()
-                .filter((final DependencyInfo info) -> {
+        final List<ZipperPackInfo> dependencies = config.dependencies.stream()
+                .filter((final ZipperPackInfo info) -> {
                     if (info.type() == null || info.fileName() == null) {
                         return false;
                     }
@@ -182,7 +195,7 @@ public final class Config {
                         } else {
                             continue;
                         }
-                        if (DependencyInfo.SLUG_VALIDATOR.test(slug))
+                        if (ZipperPackInfo.SLUG_VALIDATOR.test(slug))
                             continue;
                         Zipper.LOG.warn("[Config] Invalid slug \"" + slug + "\"; removing entry");
                         return false;

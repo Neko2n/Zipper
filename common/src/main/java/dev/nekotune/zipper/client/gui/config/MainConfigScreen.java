@@ -4,11 +4,10 @@ import java.util.function.Function;
 
 import dev.nekotune.zipper.Config;
 import dev.nekotune.zipper.Zipper;
-import dev.nekotune.zipper.client.gui.config.dependencies.DependenciesScreen;
 import dev.nekotune.zipper.client.gui.widgets.container.SettingsList;
 import dev.nekotune.zipper.client.gui.widgets.input.ToggleInput;
 import dev.nekotune.zipper.client.gui.widgets.input.VectorInput;
-import dev.nekotune.zipper.definition.DependencyPack.ModpackResources;
+import dev.nekotune.zipper.definition.ZipperPack.ModpackResources;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.Button;
@@ -35,14 +34,16 @@ public class MainConfigScreen extends AbstractConfigScreen<Screen> {
 
     @Override
     protected void populateSettings(final SettingsList.SettingsContent.Builder builder) {
-        builder.addButton(KEY + ".button.client-resources", (final Button button) -> {
-            this.minecraft.setScreen(new DependenciesScreen(this, PackType.CLIENT_RESOURCES));
-        });
-        builder.addButton(KEY + ".button.server-data", (final Button button) -> {
-            this.minecraft.setScreen(new DependenciesScreen(this, PackType.SERVER_DATA));
-        });
+        builder.addCentered(Button.builder(Component.translatable(KEY + ".button.client-resources"), (final Button button) -> {
+            this.minecraft.setScreen(new PacksConfigScreen(this, PackType.CLIENT_RESOURCES));
+        }).size(Button.BIG_WIDTH, Button.DEFAULT_HEIGHT).build());
+        builder.addCentered(Button.builder(Component.translatable(KEY + ".button.server-data"), (final Button button) -> {
+            this.minecraft.setScreen(new PacksConfigScreen(this, PackType.SERVER_DATA));
+        }).size(Button.BIG_WIDTH, Button.DEFAULT_HEIGHT).build());
         MainSettings.PRODUCTION.appendTo(builder, this.font);
         MainSettings.CONDENSE_GAME_RESOURCES.appendTo(builder, this.font);
+        MainSettings.CUSTOM_CLIENT_RESOURCES_ENABLED.appendTo(builder, this.font);
+        MainSettings.CUSTOM_SERVER_DATA_ENABLED.appendTo(builder, this.font);
         MainSettings.WARN_ENABLED.appendTo(builder, this.font);
         MainSettings.PROMPT_ENABLED.appendTo(builder, this.font);
         MainSettings.DISABLE_COMPATIBILITY_WARNINGS.appendTo(builder, this.font);
@@ -58,6 +59,16 @@ public class MainConfigScreen extends AbstractConfigScreen<Screen> {
         CONDENSE_GAME_RESOURCES(font -> {
             final var toggle = new ToggleInput.TextToggle(ModpackResources.isCondensed());
             toggle.setResponder(ModpackResources::setCondensed);
+            return toggle;
+        }),
+        CUSTOM_CLIENT_RESOURCES_ENABLED(font -> {
+            final var toggle = new ToggleInput.TextToggle(Config.INSTANCE.customClientResourcesEnabled);
+            toggle.setResponder(value -> Config.INSTANCE.customClientResourcesEnabled = value);
+            return toggle;
+        }),
+        CUSTOM_SERVER_DATA_ENABLED(font -> {
+            final var toggle = new ToggleInput.TextToggle(Config.INSTANCE.customServerDataEnabled);
+            toggle.setResponder(value -> Config.INSTANCE.customServerDataEnabled = value);
             return toggle;
         }),
         WARN_ENABLED(font -> {

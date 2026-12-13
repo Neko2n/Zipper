@@ -4,8 +4,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 import dev.nekotune.zipper.Zipper;
-import dev.nekotune.zipper.definition.DependencyInfo;
-import dev.nekotune.zipper.definition.DependencyInfo.Host;
+import dev.nekotune.zipper.definition.ZipperPackInfo;
+import dev.nekotune.zipper.definition.ZipperPackInfo.Host;
 import dev.nekotune.zipper.definition.web.api.CurseforgeAPI.*;
 import dev.nekotune.zipper.definition.web.api.WebAPI.APIResponse;
 import net.minecraft.server.packs.PackType;
@@ -16,7 +16,7 @@ public class Curseforge extends WebHost {
 
     @Override
     protected Host hostType() {
-        return DependencyInfo.Host.CURSEFORGE;
+        return ZipperPackInfo.Host.CURSEFORGE;
     }
 
     @Override

@@ -16,7 +16,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.stream.Stream;
 
 import dev.nekotune.zipper.core.Event;
-import dev.nekotune.zipper.definition.DependencyInfo;
+import dev.nekotune.zipper.definition.ZipperPackInfo;
 import dev.nekotune.zipper.definition.web.WebHost;
 import dev.nekotune.zipper.definition.web.api.WebAPI.APIResponse;
 
@@ -58,12 +58,12 @@ public final class DownloadManager {
      * A list of download targets which have been successfully downloaded
      * in the current session.
      */
-    private static final Map<String, DependencyInfo> DOWNLOADED = new HashMap<>();
+    private static final Map<String, ZipperPackInfo> DOWNLOADED = new HashMap<>();
 
     /**
      * @see DownloadManager#DOWNLOADED
      */
-    public static Collection<DependencyInfo> getDownloaded() {
+    public static Collection<ZipperPackInfo> getDownloaded() {
         return DOWNLOADED.values();
     }
 
@@ -71,7 +71,7 @@ public final class DownloadManager {
      * @return True if the dependency with the given target was downloaded
      *         in the running session, false otherwise.
      */
-    public static boolean wasDownloaded(final DependencyInfo target) {
+    public static boolean wasDownloaded(final ZipperPackInfo target) {
         return DOWNLOADED.containsKey(target.fileName());
     }
 
@@ -83,7 +83,7 @@ public final class DownloadManager {
      * @return The scheduled worker threads bundled as a DownloadThreads object.
      * @see WebHost
      */
-    public static Download dispatch(final List<DependencyInfo> targets) {
+    public static Download dispatch(final List<ZipperPackInfo> targets) {
         final Download threads = new Download(targets);
         threads.forEach(WorkerThread::start);
         state = DownloadState.STARTED;
@@ -102,11 +102,11 @@ public final class DownloadManager {
     }
 
     public static final class Download extends CountDownLatch implements Iterable<WorkerThread> {
-        private final EnumMap<DependencyInfo.Host, WorkerThread> map = new EnumMap<>(DependencyInfo.Host.class);
+        private final EnumMap<ZipperPackInfo.Host, WorkerThread> map = new EnumMap<>(ZipperPackInfo.Host.class);
 
-        public Download(final List<DependencyInfo> targets) {
-            super(DependencyInfo.Host.values().length);
-            for (final DependencyInfo.Host host : DependencyInfo.Host.values()) {
+        public Download(final List<ZipperPackInfo> targets) {
+            super(ZipperPackInfo.Host.values().length);
+            for (final ZipperPackInfo.Host host : ZipperPackInfo.Host.values()) {
                 map.put(host, new WorkerThread(this,
                         targets.stream().filter(host::downloads).toList()));
             }
@@ -114,7 +114,7 @@ public final class DownloadManager {
             remaining = total;
         }
 
-        public Map<DependencyInfo.Host, WorkerThread> toMap() {
+        public Map<ZipperPackInfo.Host, WorkerThread> toMap() {
             return map;
         }
 
@@ -126,21 +126,21 @@ public final class DownloadManager {
 
     private static final class WorkerThread extends Thread {
 
-        private static final Set<DependencyInfo> handled = new HashSet<>();
+        private static final Set<ZipperPackInfo> handled = new HashSet<>();
         private static final Semaphore sem = new Semaphore(1);
 
         private final CountDownLatch latch;
-        private final Set<DependencyInfo> targets;
+        private final Set<ZipperPackInfo> targets;
 
         private WorkerThread(final CountDownLatch latch,
-                final Collection<DependencyInfo> targets) {
+                final Collection<ZipperPackInfo> targets) {
             this.latch = latch;
             this.targets = Set.copyOf(targets);
         }
 
         @Override
         public void run() {
-            for (final DependencyInfo target : targets) {
+            for (final ZipperPackInfo target : targets) {
 
                 // Ensure target is not already handled by another thread
                 sem.acquireUninterruptibly();
@@ -196,14 +196,14 @@ public final class DownloadManager {
             latch.countDown();
         }
 
-        private static DownloadResult tryDownload(final DependencyInfo target)
+        private static DownloadResult tryDownload(final ZipperPackInfo target)
                 throws InterruptedException {
 
             // Attempt to download file from all websites
-            final List<DependencyInfo.Host> hosts = Stream.of(DependencyInfo.Host.values())
+            final List<ZipperPackInfo.Host> hosts = Stream.of(ZipperPackInfo.Host.values())
                     .filter(host -> host.downloads(target))
                     .toList();
-            for (final DependencyInfo.Host host : hosts) {
+            for (final ZipperPackInfo.Host host : hosts) {
                 final APIResponse<Path> response;
                 try {
                     response = host.get().download(target);

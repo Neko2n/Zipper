@@ -79,16 +79,6 @@ public class SettingsList extends ScrollContainer {
                 this.container.addChild(SpacerElement.height(SPACING / 2));
             }
 
-            public Builder addButton(final String translationKey, final Button.OnPress onPress) {
-                final Component label = Component.translatable(translationKey);
-                final Button button = Button
-                        .builder(label, onPress)
-                        .size(width, ELEMENT_HEIGHT)
-                        .tooltip(Tooltip.create(Component.translatable(translationKey + ".tooltip")))
-                        .build();
-                return addElement(button, label);
-            }
-
             public Builder addLabeled(final String translationKey, final LayoutElement element) {
                 final Component label = Component.translatable(translationKey);
                 final var labelWidget = new StringWidget(label, font);
@@ -133,6 +123,21 @@ public class SettingsList extends ScrollContainer {
 
             public Builder addElement(final AbstractWidget widget) {
                 return this.addLine(List.of(widget), List.of(), widget.getMessage());
+            }
+
+            public Builder addCentered(final LayoutElement element, final Component narration) {
+                final var holder = new FrameLayout(width, ELEMENT_HEIGHT);
+                holder.addChild(element, settings -> settings.alignHorizontallyCenter().alignVerticallyMiddle());
+                if (element instanceof final AbstractWidget widget) {
+                    this.widgets.add(widget);
+                }
+                this.container.addChild(holder, settings -> settings.paddingBottom(SPACING / 2).paddingTop(SPACING / 2));
+                this.narration.append(narration);
+                return this;
+            }
+
+            public Builder addCentered(final AbstractWidget widget) {
+                return this.addCentered(widget, widget.getMessage());
             }
 
             public Builder addElements(final Collection<LayoutElement> elements, final Component narration) {

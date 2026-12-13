@@ -7,11 +7,13 @@
   "mixins": [
     "shared.BuiltInPackSourceAccessor",
     "shared.PackRepositoryMixin",
-    "shared.PackMixin"
+    "shared.PackMixin",
+    "shared.FolderRepositorySourceMixin"
   ],
   "client": [
     "client.PackSelectionScreenMixin",
     "client.PackSelectionModelMixin",
+    "client.PackSelectionModelEntryAccessor",
     "client.TransferableSelectionList.PackEntryMixin",
     "client.ScreenAccessor"
   ],

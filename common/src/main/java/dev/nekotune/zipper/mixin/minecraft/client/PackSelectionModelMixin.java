@@ -9,7 +9,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 import dev.nekotune.zipper.Config;
 import dev.nekotune.zipper.Zipper;
-import dev.nekotune.zipper.definition.DependencyPack;
+import dev.nekotune.zipper.definition.PackMode;
+import dev.nekotune.zipper.definition.ZipperPack;
 import net.minecraft.client.gui.screens.packs.PackSelectionModel;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
@@ -27,21 +28,22 @@ public abstract class PackSelectionModelMixin {
 
     private static boolean isVisible(final PackRepository repository, final Pack pack) {
 
-        // Hide built-in packs depending on configuration settings
-        if ((Config.INSTANCE.hiddenPackIDs.contains(pack.getId())))
+        // Hide removed packs
+        if ((Config.INSTANCE.packOverrides.get(pack.getId()) == PackMode.DISABLED))
             return false;
 
         // Hide condensed packs
-        if (Config.INSTANCE.condensedPackIDs.contains(pack.getId())
-                || (Config.INSTANCE.condenseGameResources
-                        && Set.of(Zipper.GAME_RESOURCES).contains(pack.getId())))
+        if (Config.INSTANCE.condenseGameResources
+                && Set.of(Zipper.GAME_RESOURCES).contains(pack.getId()))
             return false;
 
-        // Hide hidden dependency packs depending on configuration settings
-        if (pack instanceof DependencyPack.ModpackResources) {
+        // Hide required dependency packs
+        if (pack instanceof ZipperPack.ModpackResources) {
             return true;
-        } else if (pack instanceof final DependencyPack zipperPack) {
+        } else if (pack instanceof final ZipperPack zipperPack) {
             return !zipperPack.info.mode().isHidden;
+        } else if (Config.INSTANCE.packOverrides.get(pack.getId()) == PackMode.FORCED) {
+            return false;
         }
 
         // Use vanilla logic on non-dependency packs
