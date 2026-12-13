@@ -201,7 +201,6 @@ public class PacksConfigScreen extends AbstractConfigScreen<AbstractConfigScreen
         Config.INSTANCE.dependencies.addAll(this.zipperPacks.stream().map(p -> p.info).toList());
         Config.INSTANCE.orderedPackIDs.removeAll(this.orderedPackIDs$original);
         Config.INSTANCE.orderedPackIDs.addAll(this.orderedPackIDs);
-        Config.INSTANCE.packOverrides.clear();
         for (final Pack pack : this.packOverrides.keySet()) {
             final PackMode mode = this.packOverrides.get(pack);
             Config.INSTANCE.packOverrides.put(pack.getId(), mode);
