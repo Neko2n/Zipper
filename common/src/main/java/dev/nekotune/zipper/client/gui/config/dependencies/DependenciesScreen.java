@@ -142,8 +142,8 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
         // Set up initial pack order
         this.orderedPackIDs$original = new LinkedList<>();
         Zipper.reorderPacks(this.packRepository.getSelectedPacks().stream()
-                .filter(p -> !(p instanceof DependencyPack.ModpackResources) && (p.isRequired()
-                        || (p instanceof final DependencyPack dp && dp.info.mode().isOrdered)))
+                .filter(p -> !(p instanceof DependencyPack.ModpackResources)
+                        && p instanceof final DependencyPack dp && dp.info.mode().isOrdered)
                 .toList())
                 .stream()
                 .map(Pack::getId)
@@ -322,7 +322,7 @@ public class DependenciesScreen extends AbstractConfigScreen<AbstractConfigScree
         populateSection(builder, sortedPacks.get(DependencyInfo.Mode.OPTIONAL_DISABLED),
                 false, Component.translatable(KEY + ".section.optional-disabled.title"));
         // populateSection(builder, sortedPacks.get(DependencyInfo.Mode.SUPPORT),
-        //         false, Component.translatable(KEY + ".section.support.title"));
+        // false, Component.translatable(KEY + ".section.support.title"));
 
         // List vanilla packs that can be converted into zipper packs
         final Component sectionTitle = Component.translatable(KEY + ".section.vanilla.title")

@@ -44,6 +44,15 @@ public final class Config {
     @Since(1.0)
     public HashSet<DependencyInfo> dependencies = new HashSet<>();
 
+    // Treats vanilla, mod_resources, and mod_data as condensed
+    @Since(1.0)
+    public boolean condenseGameResources = false;
+
+    // Condenses the given packs into the "Modpack Resources" pack
+    // The order of this list determines what order condensed packs load in
+    @Since(1.0)
+    public LinkedList<String> condensedPackIDs = new LinkedList<>();
+
     // Determines which packs should be hidden from selection GUIs
     @Since(1.0)
     public HashSet<String> hiddenPackIDs = new HashSet<>();

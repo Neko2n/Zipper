@@ -23,7 +23,6 @@ import dev.nekotune.zipper.server.ServerZipper;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
-import net.minecraft.server.packs.repository.PackSource;
 
 public final class Zipper {
 
@@ -36,6 +35,10 @@ public final class Zipper {
      */
     public static final String[] MC_VERSIONS = {
             "1.21.1"
+    };
+
+    public static final String[] GAME_RESOURCES = new String[] {
+            "mod_resources", "mod_data", "vanilla"
     };
 
     public static void init() {
@@ -55,64 +58,60 @@ public final class Zipper {
      * @return The ordered list of packs.
      */
     public static LinkedList<Pack> reorderPacks(final Collection<Pack> packs) {
-        final LinkedList<Pack> modpackResources = new LinkedList<>();
-        final LinkedList<Pack> required = new LinkedList<>();
-        final LinkedList<Pack> remove = new LinkedList<>();
+        final LinkedList<Pack> orderedPacks = new LinkedList<>(packs);
 
+        // Sort packs into ordered lists
+        final LinkedList<Pack> forcedDependencies = new LinkedList<>();
+        final LinkedList<Pack> condensed = new LinkedList<>();
         for (final Pack pack : packs) {
             if (pack instanceof final DependencyPack dependency) {
-                if (pack instanceof ModpackResources) {
-                    modpackResources.add(pack);
+                if (pack instanceof ModpackResources)
                     continue;
-                }
                 switch (dependency.info.mode()) {
                     case FORCED:
-                        required.add(pack);
+                        forcedDependencies.add(pack);
                         break;
                     // case SUPPORT:
-                    //     remove.add(pack);
-                    //     break;
+                    // remove.add(pack);
+                    // break;
                     default:
                         break;
                 }
-            } else if (pack.isRequired()) {
-                required.add(pack);
+            } else if (Config.INSTANCE.condensedPackIDs.contains(pack.getId())) {
+                condensed.add(pack);
             }
         }
 
-        final LinkedList<Pack> orderedPacks = new LinkedList<>(packs);
-        orderedPacks.removeAll(remove);
-
-        // Sort required packs as defined in the configuration
-        required.sort(Comparator.<Pack>comparingInt(p -> {
+        // Sort forced dependency packs as defined in the configuration
+        forcedDependencies.sort(Comparator.<Pack>comparingInt(p -> {
             final int loadOrder = Config.INSTANCE.getLoadOrder(p);
             if (loadOrder == -1) {
                 return Config.INSTANCE.orderedPackIDs.size();
             }
             return loadOrder;
-        })
-                .reversed());
+        }).reversed());
 
-        // Modpack resources are always-on-top required packs
-        required.addAll(modpackResources);
+        // Sort condensed packs as defined in the configuration
+        condensed.sort(Comparator.<Pack>comparingInt(p -> {
+            return Config.INSTANCE.condensedPackIDs.indexOf(p.getId());
+        }).reversed());
 
-        // Remove and re-insert required packs after built-in packs
-        orderedPacks.removeAll(required);
+        // Remove and re-insert forced dependency packs after modpack resources
+        final LinkedList<Pack> afterModpackResources = new LinkedList<>(condensed);
+        afterModpackResources.addAll(forcedDependencies);
+        orderedPacks.removeAll(afterModpackResources);
         int i = 0;
         while (i < orderedPacks.size()) {
             final Pack candidate = orderedPacks.get(i);
-            if (candidate.getPackSource() == PackSource.BUILT_IN
-                    || (candidate.isRequired() && candidate.getPackSource() == PackSource.DEFAULT)) {
-                i++;
-                Zipper.LOG.debug("[PackRepositoryMixin] Forced dependency insert shifted after pack \""
-                        + candidate.getId() + "\" to position " + i);
-            } else {
+            Zipper.LOG.debug("[PackRepositoryMixin] Dependency pack insert index shifted after pack \""
+                    + candidate.getId() + "\" to position " + i);
+            if (candidate instanceof ModpackResources)
                 break;
-            }
+            i++;
         }
-        orderedPacks.addAll(i, required);
-        Zipper.LOG.debug("[PackRepositoryMixin] Inserted " + required.size()
-                + " required dependency packs at position " + i);
+        orderedPacks.addAll(i, afterModpackResources);
+        Zipper.LOG.debug("[PackRepositoryMixin] Inserted " + afterModpackResources.size()
+                + " dependency packs at position " + i);
 
         return orderedPacks;
     }

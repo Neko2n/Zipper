@@ -8,6 +8,7 @@ import dev.nekotune.zipper.client.gui.config.dependencies.DependenciesScreen;
 import dev.nekotune.zipper.client.gui.widgets.container.SettingsList;
 import dev.nekotune.zipper.client.gui.widgets.input.ToggleInput;
 import dev.nekotune.zipper.client.gui.widgets.input.VectorInput;
+import dev.nekotune.zipper.definition.DependencyPack.ModpackResources;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.Button;
@@ -41,6 +42,7 @@ public class MainConfigScreen extends AbstractConfigScreen<Screen> {
             this.minecraft.setScreen(new DependenciesScreen(this, PackType.SERVER_DATA));
         });
         MainSettings.PRODUCTION.appendTo(builder, this.font);
+        MainSettings.CONDENSE_GAME_RESOURCES.appendTo(builder, this.font);
         MainSettings.WARN_ENABLED.appendTo(builder, this.font);
         MainSettings.PROMPT_ENABLED.appendTo(builder, this.font);
         MainSettings.DISABLE_COMPATIBILITY_WARNINGS.appendTo(builder, this.font);
@@ -51,6 +53,11 @@ public class MainConfigScreen extends AbstractConfigScreen<Screen> {
         PRODUCTION(font -> {
             final var toggle = new ToggleInput.TextToggle(Config.INSTANCE.production);
             toggle.setResponder(value -> Config.INSTANCE.production = value);
+            return toggle;
+        }),
+        CONDENSE_GAME_RESOURCES(font -> {
+            final var toggle = new ToggleInput.TextToggle(ModpackResources.isCondensed());
+            toggle.setResponder(ModpackResources::setCondensed);
             return toggle;
         }),
         WARN_ENABLED(font -> {

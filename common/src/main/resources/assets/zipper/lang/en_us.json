@@ -6,6 +6,8 @@
     "zipper.gui.screen.config.main.button.server-data.tooltip": "Configure data packs",
     "zipper.gui.screen.config.main.production": "Production Mode",
     "zipper.gui.screen.config.main.production.tooltip": "Hides the title screen button.",
+    "zipper.gui.screen.config.main.condense-game-resources": "Condense Game Resources",
+    "zipper.gui.screen.config.main.condense-game-resources.tooltip": "Condenses the game's packs (eg. the Vanilla Resources pack) into one \"Game Resources\" pack. Prevents users from moving the modpack's resources below vanilla's resources to disable them.",
     "zipper.gui.screen.config.main.hide-forced": "Hide All Forced Packs",
     "zipper.gui.screen.config.main.hide-forced.tooltip": "Automatically hides all forced zipper packs from selection menus.",
     "zipper.gui.screen.config.main.warn-enabled": "Warnings Enabled",
@@ -73,5 +75,8 @@
     "zipper.pack-decorator": " (modpack)",
     "zipper.modpack-resources.title": "Modpack Resources",
     "zipper.modpack-resources.description": "Resources for the modpack",
-    "zipper.modpack-resources.credits.title": "Modpack Resources - Dependencies"
+    "zipper.modpack-resources.credits.title": "Modpack Resources - Dependencies",
+    "zipper.condensed-resources.title": "Game Resources",
+    "zipper.condensed-resources.description": "Resources for the Game",
+    "zipper.condensed-resources.credits.title": "Game Resources - Dependencies"
 }

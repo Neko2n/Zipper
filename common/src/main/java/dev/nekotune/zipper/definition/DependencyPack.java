@@ -8,7 +8,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-
 import dev.nekotune.zipper.Config;
 import dev.nekotune.zipper.Zipper;
 import dev.nekotune.zipper.platform.Services;
@@ -134,12 +133,16 @@ public class DependencyPack extends Pack {
                 .translatable(Zipper.MOD_ID + ".modpack-resources.title");
         private static final Component DESCRIPTION = Component
                 .translatable(Zipper.MOD_ID + ".modpack-resources.description");
+        private static final Component TITLE_CONDENSED = Component
+                .translatable(Zipper.MOD_ID + ".condensed-resources.title");
+        private static final Component DESCRIPTION_CONDENSED = Component
+                .translatable(Zipper.MOD_ID + ".condensed-resources.description");
         private static final PackLocationInfo LOCATION = new PackLocationInfo(ID,
                 DESCRIPTION, PackSource.BUILT_IN, Optional.empty());
         private static final Metadata META = new Metadata(DESCRIPTION, PackCompatibility.COMPATIBLE,
                 FeatureFlagSet.of(), List.of());
         private static final PackSelectionConfig SELECTION_CONFIG = new PackSelectionConfig(
-                true, Position.BOTTOM, true);
+                true, Position.BOTTOM, false);
 
         /**
          * The directory which holds modpack resources.
@@ -149,6 +152,21 @@ public class DependencyPack extends Pack {
                 PackType.CLIENT_RESOURCES, Path.of("resourcepacks", FOLDER, "assets"),
                 PackType.SERVER_DATA, Path.of("datapacks", FOLDER, "data")));
         private static final EnumMap<PackType, ModpackResources> cache = new EnumMap<>(PackType.class);
+
+        /**
+         * @return True if the modpack resources contains the game's resources
+         */
+        public static boolean isCondensed() {
+            return Config.INSTANCE.condenseGameResources;
+        }
+
+        /**
+         * Sets whether or not the modpack resources should include the game's built-in
+         * resources, like the Vanilla Resources pack.
+         */
+        public static void setCondensed(final boolean isCondensed) {
+            Config.INSTANCE.condenseGameResources = isCondensed;
+        }
 
         private ModpackResources(final DependencyInfo info) {
             super(info, LOCATION,
@@ -166,7 +184,16 @@ public class DependencyPack extends Pack {
 
         @Override
         public Component getTitle() {
-            return TITLE;
+            return isCondensed()
+                    ? TITLE_CONDENSED
+                    : TITLE;
+        }
+
+        @Override
+        public Component getDescription() {
+            return isCondensed()
+                    ? DESCRIPTION_CONDENSED
+                    : DESCRIPTION;
         }
 
         /**
