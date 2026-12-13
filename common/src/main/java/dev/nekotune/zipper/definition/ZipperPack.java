@@ -68,7 +68,7 @@ public class ZipperPack extends Pack {
     }
 
     private static PackSelectionConfig getPackSelectionConfig(final ZipperPackInfo info) {
-        final boolean required = info.mode() == PackMode.FORCED;
+        final boolean required = info.mode() == PackMode.INTEGRATED;
         final Position pos = required ? Position.BOTTOM : Position.TOP;
         return new PackSelectionConfig(required, pos, required);
     }
@@ -215,7 +215,7 @@ public class ZipperPack extends Pack {
                 Files.createDirectories(directory);
             }
             final var info = new ZipperPackInfo(packType, FILE_NAME,
-                    PackMode.FORCED, new EnumMap<>(ZipperPackInfo.Host.class));
+                    PackMode.INTEGRATED, new EnumMap<>(ZipperPackInfo.Host.class));
             final ModpackResources instance = new ModpackResources(info);
             cache.put(packType, instance);
             return instance;

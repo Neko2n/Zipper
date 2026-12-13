@@ -80,7 +80,7 @@ public final class Zipper {
 
         // Sort packs into ordered lists
         final LinkedList<Pack> gameResources = new LinkedList<>();
-        final LinkedList<Pack> forcedDependencies = new LinkedList<>();
+        final LinkedList<Pack> integratedPacks = new LinkedList<>();
         final HashSet<Pack> removedPacks = new HashSet<>();
         for (final Pack pack : packs) {
             final String id = pack.getId();
@@ -88,16 +88,16 @@ public final class Zipper {
                 if (pack instanceof ModpackResources)
                     continue;
                 switch (dependency.info.mode()) {
-                    case FORCED:
-                        forcedDependencies.add(pack);
+                    case INTEGRATED:
+                        integratedPacks.add(pack);
                         break;
                     default:
                         break;
                 }
             } else if (Set.of(GAME_RESOURCES).contains(id)) {
                 gameResources.add(pack);
-            } else if (Config.INSTANCE.packOverrides.get(id) == PackMode.FORCED) {
-                forcedDependencies.add(pack);
+            } else if (Config.INSTANCE.packOverrides.get(id) == PackMode.INTEGRATED) {
+                integratedPacks.add(pack);
             } else if (Config.INSTANCE.packOverrides.get(id) == PackMode.DISABLED) {
                 removedPacks.add(pack);
             }
@@ -106,8 +106,8 @@ public final class Zipper {
         // Forcibly disable/remove packs marked for removal
         orderedPacks.removeAll(removedPacks);
 
-        // Sort forced dependency packs as defined in the configuration
-        forcedDependencies.sort(Comparator.<Pack>comparingInt(p -> {
+        // Sort integrated packs as defined in the configuration
+        integratedPacks.sort(Comparator.<Pack>comparingInt(p -> {
             final int loadOrder = Config.INSTANCE.getLoadOrder(p);
             if (loadOrder == -1) {
                 return Config.INSTANCE.orderedPackIDs.size();
@@ -115,11 +115,11 @@ public final class Zipper {
             return loadOrder;
         }).reversed());
 
-        // Remove and re-insert forced dependency packs after modpack resources
+        // Remove and re-insert integrated packs after modpack resources
         final LinkedList<Pack> afterModpackResources = new LinkedList<>();
         if (Config.INSTANCE.condenseGameResources)
             afterModpackResources.addAll(gameResources);
-        afterModpackResources.addAll(forcedDependencies);
+        afterModpackResources.addAll(integratedPacks);
         orderedPacks.removeAll(afterModpackResources);
         int i = 0;
         while (i < orderedPacks.size()) {

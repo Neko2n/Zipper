@@ -26,12 +26,12 @@ As well as numerous other settings for tuning the visibility of Zipper for your 
 ### Pack "Modes"
 
 There are four pack modes:
-- FORCED - Loads as part of your modpack resources, and cannot be changed by players.
+- INTEGRATED - Loads as part of your modpack resources, and cannot be changed by players.
 - OPTIONAL_ENABLED - The pack is **on** by default, but players can disable it.
 - OPTIONAL_DISABLED - The pack is **off** by default, but players can enable it.
 - DISABLED - The pack is forcibly disabled and hidden.
 
-Packs in **FORCED** mode are listed in the credits of the modpack resources pack instead. Unless they were built-in packs, which don't need crediting.
+Packs in **INTEGRATED** mode are listed in the credits of the modpack resources pack instead. Unless they were built-in packs, which don't need crediting.
 
 All built-in packs added to the game by vanilla, mods, or other sources are automatically assigned modes. You can change these modes to alter how built-in packs are loaded into the game. No more hundreds of random built-in packs clogging up the selection screens!
 

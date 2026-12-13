@@ -5,13 +5,10 @@ package dev.nekotune.zipper.definition;
  */
 public enum PackMode {
     /**
-     * The dependency will be force-enabled and hidden.
-     * Use this for mandatory game assets.
-     * All dependencies marked FORCED will be loaded before all other dependencies
-     * and resources,
-     * so that they may be overridden.
+     * The dependency is integrated into the modpack's resources: always enabled
+     * and hidden from the pack selection screens.
      */
-    FORCED(true, true),
+    INTEGRATED(true, true),
 
     /**
      * The dependency will be enabled by default, but users can disable it.

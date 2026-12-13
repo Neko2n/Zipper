@@ -42,7 +42,7 @@ public abstract class PackSelectionModelMixin {
             return true;
         } else if (pack instanceof final ZipperPack zipperPack) {
             return !zipperPack.info.mode().isHidden;
-        } else if (Config.INSTANCE.packOverrides.get(pack.getId()) == PackMode.FORCED) {
+        } else if (Config.INSTANCE.packOverrides.get(pack.getId()) == PackMode.INTEGRATED) {
             return false;
         }
 

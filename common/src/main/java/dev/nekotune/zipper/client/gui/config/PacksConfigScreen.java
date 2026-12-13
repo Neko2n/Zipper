@@ -323,8 +323,8 @@ public class PacksConfigScreen extends AbstractConfigScreen<AbstractConfigScreen
                     .sorted(Comparator.comparingInt(p -> this.orderedPackIDs.indexOf(p.getId())))
                     .toList()));
         }
-        populateSection(builder, sortedPacks.get(PackMode.FORCED),
-                true, Component.translatable(KEY + ".section.forced.title"));
+        populateSection(builder, sortedPacks.get(PackMode.INTEGRATED),
+                true, Component.translatable(KEY + ".section.integrated.title"));
         populateSection(builder, sortedPacks.get(PackMode.OPTIONAL_ENABLED),
                 true, Component.translatable(KEY + ".section.optional-enabled.title"));
         populateSection(builder, sortedPacks.get(PackMode.OPTIONAL_DISABLED),
