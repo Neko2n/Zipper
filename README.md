@@ -2,7 +2,7 @@
 
 Utility for integrating resource & data packs into modpacks, both from local files and from the web.
 
-=================================================
+https://cdn.modrinth.com/data/zOHaPUlx/images/4d7dd8159b55a023ec300aee0e924df0496a2f25.png
 
 ### Pack Integration
 
