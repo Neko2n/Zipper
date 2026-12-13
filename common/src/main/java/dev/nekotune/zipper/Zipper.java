@@ -1,5 +1,6 @@
 package dev.nekotune.zipper;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -21,11 +22,13 @@ import dev.nekotune.zipper.platform.Services;
 import dev.nekotune.zipper.platform.services.IPlatformHelper;
 import dev.nekotune.zipper.platform.services.IPlatformHelper.Dist;
 import dev.nekotune.zipper.server.ServerZipper;
-
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.server.packs.repository.ServerPacksSource;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.level.validation.DirectoryValidator;
 
 public final class Zipper {
 
@@ -52,6 +55,18 @@ public final class Zipper {
 
         // Download dependencies
         (new DownloadTaskThread()).start();
+    }
+
+    /**
+     * Utility to create a server data pack repository without a server.
+     * 
+     * @return Server data pack repository
+     */
+    public static PackRepository createServerDataRepository() {
+        final Path gameDir = Services.PLATFORM.get().getGameDirectory();
+        final DirectoryValidator validator = LevelStorageSource
+                .parseValidator(gameDir.resolve(LevelStorageSource.ALLOWED_SYMLINKS_CONFIG_NAME));
+        return ServerPacksSource.createPackRepository(gameDir.resolve("datapacks"), validator);
     }
 
     /**

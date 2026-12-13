@@ -59,7 +59,6 @@ import net.minecraft.server.packs.repository.FolderRepositorySource;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.repository.PackSource;
-import net.minecraft.server.packs.repository.ServerPacksSource;
 
 /**
  * Screen which shows a list of active dependencies.
@@ -104,7 +103,7 @@ public class PacksConfigScreen extends AbstractConfigScreen<AbstractConfigScreen
         this.packRepository = switch (packType) {
             case CLIENT_RESOURCES -> Minecraft.getInstance().getResourcePackRepository();
             case SERVER_DATA -> {
-                final PackRepository r = ServerPacksSource.createVanillaTrustedRepository();
+                final PackRepository r = Zipper.createServerDataRepository();
                 r.reload();
                 yield r;
             }

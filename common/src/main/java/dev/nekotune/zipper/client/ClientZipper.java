@@ -28,6 +28,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.PackRepository;
 
 public class ClientZipper {
 
@@ -69,10 +70,9 @@ public class ClientZipper {
 
         final Minecraft mc = Minecraft.getInstance();
         Zipper.assignOverrides(mc.getResourcePackRepository(), PackType.CLIENT_RESOURCES);
-        final IntegratedServer server = mc.getSingleplayerServer();
-        if (server != null) {
-            Zipper.assignOverrides(server.getPackRepository(), PackType.SERVER_DATA);
-        }
+        final PackRepository serverDataRepo = Zipper.createServerDataRepository();
+        serverDataRepo.reload();
+        Zipper.assignOverrides(serverDataRepo, PackType.SERVER_DATA);
 
         // Thread safety for race condition between event connection and switch case
         final var canRun = new AtomicBoolean(true);
