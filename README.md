@@ -17,12 +17,23 @@ Zipper creates a "modpack" folder in your resourcepacks and datapacks folders. A
 ### Configurable UX
 
 Zipper provides the following settings for configuring the user experience of your modpack:
-- **production** - Hides all GUI elements added by Zipper, making the mod invisible to the user.
-- **hideForced** - Hides all force-enabled resource & data packs from GUIs.
-- **hideBuiltIn** - Hides all built-in resource & data packs from GUIs, including the "mod resources" and "vanilla resources" packs.
-- **warnEnabled** - If a pack is not found and cannot be downloaded, should the user see a warning prompting them to report it to the modpack author.
-- **promptEnabled** - When new resource packs are downloaded by Zipper, should the user see a prompt telling them to reload, or should the game just seamlessly reload.
+- **condenseGameResources** - Hides the "vanilla" and "mod resources" packs from the pack lists, condensing them into the Modpack Resources pack. The Modpack Resources pack is re-named to Game Resources when this feature is enabled.
+- **customClientResourcesEnabled** - When disabled, players can't load their own resource packs. Great for modpacks which need strict control over the user experience. You can still ship optional packs for users to enable/disable.
+- **customServerDataEnabled** - When disabled, players can't load their own data packs. Also great for modpacks which need strict control over the user experience. You can still ship optional packs for users to enable/disable.
 - **disableCompatibilityWarnings** - Toggles the red highlight over resource & data packs provided by Zipper that are marked as incompatible with the running Minecraft version.
+As well as numerous other settings for tuning the visibility of Zipper for your players, such as production mode which hides the config screen button.
+
+### Pack "Modes"
+
+There are four pack modes:
+- FORCED - Loads as part of your modpack resources, and cannot be changed by players.
+- OPTIONAL_ENABLED - The pack is **on** by default, but players can disable it.
+- OPTIONAL_DISABLED - The pack is **off** by default, but players can enable it.
+- DISABLED - The pack is forcibly disabled and hidden.
+
+Packs in **FORCED** mode are listed in the credits of the modpack resources pack instead. Unless they were built-in packs, which don't need crediting.
+
+All built-in packs added to the game by vanilla, mods, or other sources are automatically assigned modes. You can change these modes to alter how built-in packs are loaded into the game. No more hundreds of random built-in packs clogging up the selection screens!
 
 ### Download Packs From the Web
 
@@ -30,7 +41,7 @@ Zipper allows you to configure your modpack to download resource & data packs fr
 
 This is done through "project slugs", found in the URL for the pack on corresponding distribution websites (currently only supports Modrinth and CurseForge)
 
-You can also configure packs to be downloaded in **support mode**, which will install a pack if it's not already on your machine but *won't load it*, just to support the author.
+This requires an internet connection and permission to download files from the web. You should probably avoid using this feature unless necessary.
 
 =================================================
 
@@ -38,4 +49,4 @@ You can also configure packs to be downloaded in **support mode**, which will in
 
 **No AI was used in the direct creation of any code, text, or other assets in this project.**
 
-I **do** use AI as a search engine / a general "how do I do this?" tool. I'm by no means a professional software developer (yet >:3), so it helps to have guidance on how to properly do things. I basically use AI like I used to use StackOverflow.
+I **do** use AI as a search engine / a general "how do I do this?" tool. It's a great replacement for stack overflow.
