@@ -14,13 +14,17 @@ Add packs in the configuration GUI, where you can decide how packs load and in w
 
 Zipper creates a "modpack" folder in your resourcepacks and datapacks folders. Any assets placed in these folders will override any other assets bundled with your modpack.
 
+The modpack resources are displayed in selection screens as a pack named "Modpack Resources", or "Game Resources" if <code>condenseGameResources</code> is enabled (see below).
+
+All text and textures can be modified through resource packs, so you can change how this pack looks however you'd like.
+
 ### Configurable UX
 
 Zipper provides the following settings for configuring the user experience of your modpack:
-- **condenseGameResources** - Hides the "vanilla" and "mod resources" packs from the pack lists, condensing them into the Modpack Resources pack. The Modpack Resources pack is re-named to Game Resources when this feature is enabled.
-- **customClientResourcesEnabled** - When disabled, players can't load their own resource packs. Great for modpacks which need strict control over the user experience. You can still ship optional packs for users to enable/disable.
-- **customServerDataEnabled** - When disabled, players can't load their own data packs. Also great for modpacks which need strict control over the user experience. You can still ship optional packs for users to enable/disable.
-- **disableCompatibilityWarnings** - Toggles the red highlight over resource & data packs provided by Zipper that are marked as incompatible with the running Minecraft version.
+- <code>condenseGameResources</code> - Hides the "vanilla" and "mod resources" packs from the pack lists, condensing them into the Modpack Resources pack. The Modpack Resources pack is re-named to Game Resources when this feature is enabled.
+- <code>customClientResourcesEnabled</code> - When disabled, players can't load their own resource packs. Great for modpacks which need strict control over the user experience. You can still ship optional packs for users to enable/disable.
+- <code>customServerDataEnabled</code> - When disabled, players can't load their own data packs. Also great for modpacks which need strict control over the user experience. You can still ship optional packs for users to enable/disable.
+- <code>disableCompatibilityWarnings</code> - Toggles the red highlight over resource & data packs provided by Zipper that are marked as incompatible with the running Minecraft version.
 As well as numerous other settings for tuning the visibility of Zipper for your players, such as production mode which hides the config screen button.
 
 ### Pack "Modes"
